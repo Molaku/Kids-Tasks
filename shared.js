@@ -3,19 +3,73 @@
  */
 
 // 1. הדבק כאן את כתובת ה-Web App של Google Apps Script (מתוך Code.gs)
-const DEFAULT_SHEET_URL = '';
+const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbzXW2Dv9ksuKohsgUCCxZBjEtDF0SDVCvouLV9JbK5Xl1mMrpQev-TmqCb5ZkcKIsCs6w/exec';
 
 // 2. רשימות קבצי הצליל / ההקלטות בתיקיית sounds/ לפי מין (בן / בת)
 const SOUND_FILES_BOY = [
   'sounds/boy_win1.mp3',
   'sounds/boy_win2.mp3',
-  'sounds/boy_win3.mp3'
+  'sounds/boy_win3.mp3',
+  'sounds/boy_win4.mp3',
+  'sounds/boy_win5.mp3',
+  'sounds/boy_win6.mp3',
+  'sounds/boy_win7.mp3',
+  'sounds/boy_win8.mp3',
+  'sounds/boy_win9.mp3',
+  'sounds/boy_win10.mp3',
+  'sounds/boy_win11.mp3',
+  'sounds/boy_win12.mp3',
+  'sounds/boy_win13.mp3',
+  'sounds/boy_win14.mp3',
+  'sounds/boy_win15.mp3',
+  'sounds/boy_win16.mp3',
+  'sounds/boy_win17.mp3',
+  'sounds/boy_win18.mp3',
+  'sounds/boy_win19.mp3',
+  'sounds/boy_win20.mp3',
+  'sounds/boy_win21.mp3',
+  'sounds/boy_win22.mp3',
+  'sounds/boy_win23.mp3',
+  'sounds/boy_win24.mp3',
+  'sounds/boy_win25.mp3',
+  'sounds/boy_win26.mp3',
+  'sounds/boy_win27.mp3',
+  'sounds/boy_win28.mp3',
+  'sounds/boy_win29.mp3',
+  'sounds/boy_win30.mp3'
 ];
 
 const SOUND_FILES_GIRL = [
   'sounds/girl_win1.mp3',
   'sounds/girl_win2.mp3',
-  'sounds/girl_win3.mp3'
+  'sounds/girl_win3.mp3',
+  'sounds/girl_win4.mp3',
+  'sounds/girl_win5.mp3',
+  'sounds/girl_win6.mp3',
+  'sounds/girl_win7.mp3',
+  'sounds/girl_win8.mp3',
+  'sounds/girl_win9.mp3',
+  'sounds/girl_win10.mp3',
+  'sounds/girl_win11.mp3',
+  'sounds/girl_win12.mp3',
+  'sounds/girl_win13.mp3',
+  'sounds/girl_win14.mp3',
+  'sounds/girl_win15.mp3',
+  'sounds/girl_win16.mp3',
+  'sounds/girl_win17.mp3',
+  'sounds/girl_win18.mp3',
+  'sounds/girl_win19.mp3',
+  'sounds/girl_win20.mp3',
+  'sounds/girl_win21.mp3',
+  'sounds/girl_win22.mp3',
+  'sounds/girl_win23.mp3',
+  'sounds/girl_win24.mp3',
+  'sounds/girl_win25.mp3',
+  'sounds/girl_win26.mp3',
+  'sounds/girl_win27.mp3',
+  'sounds/girl_win28.mp3',
+  'sounds/girl_win29.mp3',
+  'sounds/girl_win30.mp3'
 ];
 
 const STORAGE_KEY = 'kids_tasks_app_v1';

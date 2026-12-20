@@ -189,15 +189,11 @@
     <!-- SETTINGS -->
     <div id="tab-settings" class="tab-panel">
       <div class="card">
-        <h3 class="section-title">☁️ חיבור ל-Google Sheets</h3>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
-          <div class="field" style="flex:1; min-width:260px;">
-            <label>Web App URL (מ-Google Apps Script)</label>
-            <input type="url" id="sheetUrlInput" placeholder="https://script.google.com/macros/s/.../exec" dir="ltr" />
-          </div>
-          <button class="btn btn-primary" onclick="saveSheetUrl()">שמור חיבור</button>
-          <button class="btn btn-outline" onclick="pullCloud()">⬇️ משוך</button>
-          <button class="btn btn-outline" onclick="pushCloud()">⬆️ דחוף</button>
+        <h3 class="section-title">☁️ סנכרון מול Google Sheets</h3>
+        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">החיבור מוגדר קבוע בקובץ <code>shared.js</code>. כאן ניתן לסנכרן ידנית בכל רגע:</p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-outline" onclick="pullCloud()">⬇️ משוך מהגיליון</button>
+          <button class="btn btn-outline" onclick="pushCloud()">⬆️ דחוף לגיליון</button>
         </div>
       </div>
       <div class="card">
@@ -361,7 +357,6 @@
       document.getElementById('rewardEmojiPicker').innerHTML = REWARD_EMOJIS.map(e => `<button type="button" class="emoji-opt ${e === rewIcon ? 'selected' : ''}" onclick="document.getElementById('rewardIconInput').value='${e}';renderAll()">${e}</button>`).join('');
 
       document.getElementById('taskKidInput').innerHTML = state.kids.map(k => `<option value="${k.id}">${escapeHtml(k.avatar + ' ' + k.name)}</option>`).join('');
-      document.getElementById('sheetUrlInput').value = getEffectiveSheetUrl(state);
 
       document.getElementById('adminKidsList').innerHTML = state.kids.map(k => `
         <div class="admin-item">
