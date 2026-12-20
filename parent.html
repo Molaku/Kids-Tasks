@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>כוכבי הבית - ממשק הורים</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+      --primary: #3b82f6; --primary-dark: #2563eb; --success: #16a34a; --danger: #ef4444;
+      --shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.08); --radius: 20px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Rubik', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+    .topbar {
+      background: #0f172a; color: #fff; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .container { max-width: 1040px; margin: 0 auto; padding: 20px 16px; }
+    .card { background: var(--card); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); margin-bottom: 18px; }
+    .section-title { font-size: 1.2rem; font-weight: 800; margin: 0 0 14px; }
+    .btn {
+      border: none; border-radius: 12px; padding: 10px 16px; font-family: inherit;
+      font-size: 0.95rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 42px;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; }
+    .btn-outline { background: #fff; color: #334155; border: 2px solid #cbd5e1; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; }
+    .btn-ghost { background: #e2e8f0; color: #334155; }
+    .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 0.88rem; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
+    .tab-btn { padding: 11px 16px; border-radius: 12px; border: 2px solid #cbd5e1; background: #fff; font-family: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .tab-btn.active { background: #0f172a; border-color: #0f172a; color: #fff; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.86rem; font-weight: 700; margin-bottom: 5px; color: #334155; }
+    .field input, .field select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 2px solid #cbd5e1; font-family: inherit; font-size: 0.96rem; }
+    .picker-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .emoji-opt { width: 42px; height: 42px; border-radius: 10px; border: 2px solid #e2e8f0; background: #fff; font-size: 22px; cursor: pointer; display: grid; place-items: center; }
+    .emoji-opt.selected { border-color: var(--primary); background: #dbeafe; }
+    .color-opt { width: 36px; height: 36px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+    .color-opt.selected { border-color: #0f172a; }
+    .admin-list { display: flex; flex-direction: column; gap: 10px; }
+    .admin-item { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .lb-avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; flex-shrink: 0; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { padding: 10px; text-align: right; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f1f5f9; }
+    .sync-status { font-size: 0.85rem; font-weight: 700; padding: 5px 12px; border-radius: 999px; background: #e2e8f0; color: #334155; }
+    .sync-status.ok { background: #dcfce7; color: #166534; }
+    .sync-status.err { background: #fee2e2; color: #b91c1c; }
+    .pin-gate { max-width: 360px; margin: 70px auto; background: #fff; border-radius: 24px; padding: 26px; box-shadow: var(--shadow); text-align: center; }
+    .pin-display { font-size: 2rem; letter-spacing: 12px; background: #f1f5f9; border-radius: 12px; padding: 12px; margin: 14px 0; min-height: 58px; font-weight: 800; }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .key-btn { height: 56px; border-radius: 14px; border: none; background: #f1f5f9; font-family: inherit; font-size: 1.4rem; font-weight: 700; cursor: pointer; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px); background: #0f172a; color: #fff; padding: 12px 22px; border-radius: 999px; font-weight: 700; z-index: 300; transition: transform 0.25s ease; }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.success { background: var(--success); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div style="font-size:1.25rem; font-weight:800;">⚙️ כוכבי הבית — ממשק הורים</div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <span id="sheetSyncStatus" class="sync-status">לא מחובר</span>
+      <a class="btn btn-ghost btn-sm" href="index.html" style="text-decoration:none;">👦 לממשק הילדים</a>
+    </div>
+  </header>
+
+  <!-- PIN GATE -->
+  <div id="pinGate" class="pin-gate">
+    <h2 style="margin:0;">🔒 כניסה להורים</h2>
+    <p style="color:var(--muted); margin:6px 0 0; font-size:0.9rem;">קוד ברירת מחדל: 1234</p>
+    <div id="pinDisplay" class="pin-display"></div>
+    <div id="pinError" style="color:var(--danger); font-weight:700; min-height:22px; margin-bottom:8px;"></div>
+    <div class="keypad">
+      <button class="key-btn" onclick="pressPin('1')">1</button>
+      <button class="key-btn" onclick="pressPin('2')">2</button>
+      <button class="key-btn" onclick="pressPin('3')">3</button>
+      <button class="key-btn" onclick="pressPin('4')">4</button>
+      <button class="key-btn" onclick="pressPin('5')">5</button>
+      <button class="key-btn" onclick="pressPin('6')">6</button>
+      <button class="key-btn" onclick="pressPin('7')">7</button>
+      <button class="key-btn" onclick="pressPin('8')">8</button>
+      <button class="key-btn" onclick="pressPin('9')">9</button>
+      <button class="key-btn" onclick="clearPin()">⌫</button>
+      <button class="key-btn" onclick="pressPin('0')">0</button>
+      <button class="key-btn" style="background:#dcfce7; color:#166534;" onclick="submitPin()">✓</button>
+    </div>
+  </div>
+
+  <!-- ADMIN CONTENT -->
+  <main id="adminMain" class="container hidden">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="kids" onclick="switchTab('kids')">👧 ילדים</button>
+      <button class="tab-btn" data-tab="tasks" onclick="switchTab('tasks')">✅ משימות</button>
+      <button class="tab-btn" data-tab="rewards" onclick="switchTab('rewards')">🎁 חנות פרסים</button>
+      <button class="tab-btn" data-tab="logs" onclick="switchTab('logs')">📜 היסטוריה ולוג</button>
+      <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">☁️ הגדרות וגיבוי</button>
+    </div>
+
+    <!-- KIDS -->
+    <div id="tab-kids" class="tab-panel active">
+      <div class="card">
+        <h3 class="section-title" id="kidFormTitle">➕ הוספת ילד/ה</h3>
+        <form onsubmit="saveKid(event)">
+          <input type="hidden" id="editKidId" />
+          <div class="form-grid">
+            <div class="field"><label>שם הילד/ה</label><input type="text" id="kidNameInput" required /></div>
+            <div class="field">
+              <label>מין</label>
+              <select id="kidGenderInput">
+                <option value="boy">בן</option>
+                <option value="girl">בת</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:12px;"><label>אייקון</label><div id="emojiPicker" class="picker-row"></div></div>
+          <div class="field" style="margin-bottom:14px;"><label>צבע</label><div id="colorPicker" class="picker-row"></div></div>
+          <button type="submit" class="btn btn-primary">שמור ילד/ה</button>
+          <button type="button" class="btn btn-ghost" onclick="resetKidForm()">נקה</button>
+        </form>
+      </div>
+      <div class="card"><h3 class="section-title">רשימת הילדים</h3><div id="adminKidsList" class="admin-list"></div></div>
+    </div>
+
+    <!-- TASKS -->
+    <div id="tab-tasks" class="tab-panel">
+      <div class="card">
+        <h3 class="section-title" id="taskFormTitle">➕ הוספת משימה</h3>
+        <form onsubmit="saveTask(event)">
+          <input type="hidden" id="editTaskId" />
+          <div class="form-grid">
+            <div class="field"><label>שם המשימה</label><input type="text" id="taskTitleInput" required /></div>
+            <div class="field"><label>ניקוד</label><input type="number" id="taskPointsInput" min="1" value="10" required /></div>
+            <div class="field"><label>שיוך</label><select id="taskScopeInput" onchange="toggleTaskScopeFields()"><option value="shared">משותפת</option><option value="personal">אישית</option></select></div>
+            <div class="field hidden" id="taskKidWrap"><label>ילד/ה</label><select id="taskKidInput"></select></div>
+            <div class="field" id="taskSharedModeWrap"><label>אופן ביצוע משותף</label><select id="taskSharedModeInput"><option value="per_child">בנפרד לכל ילד</option><option value="first_come">כל הקודם זוכה</option></select></div>
+            <div class="field"><label>תדירות</label><select id="taskFreqInput"><option value="daily">יומית</option><option value="weekly">שבועית</option></select></div>
+            <div class="field"><label>מחזוריות</label><select id="taskRecurrenceInput"><option value="recurring">חוזרת</option><option value="one_time">חד-פעמית</option></select></div>
+          </div>
+          <div class="field" style="margin-bottom:14px;"><label>תיאור קצר</label><input type="text" id="taskDescInput" /></div>
+          <button type="submit" class="btn btn-primary">שמור משימה</button>
+          <button type="button" class="btn btn-ghost" onclick="resetTaskForm()">נקה</button>
+        </form>
+      </div>
+      <div class="card"><h3 class="section-title">רשימת המשימות</h3><div id="adminTasksList" class="admin-list"></div></div>
+    </div>
+
+    <!-- REWARDS -->
+    <div id="tab-rewards" class="tab-panel">
+      <div class="card">
+        <h3 class="section-title" id="rewardFormTitle">➕ הוספת פרס חדש</h3>
+        <form onsubmit="saveReward(event)">
+          <input type="hidden" id="editRewardId" />
+          <div class="form-grid">
+            <div class="field"><label>שם הפרס</label><input type="text" id="rewardTitleInput" required /></div>
+            <div class="field"><label>מחיר (נקודות)</label><input type="number" id="rewardCostInput" min="1" value="50" required /></div>
+            <div class="field"><label>אייקון נבחר</label><input type="text" id="rewardIconInput" value="🍦" readonly style="text-align:center; font-size:1.4rem;" /></div>
+          </div>
+          <div class="field" style="margin-bottom:12px;"><label>בחר אימוג׳י (36 אפשרויות)</label><div id="rewardEmojiPicker" class="picker-row"></div></div>
+          <div class="field" style="margin-bottom:14px;"><label>תיאור קצר</label><input type="text" id="rewardDescInput" /></div>
+          <button type="submit" class="btn btn-primary">שמור פרס</button>
+          <button type="button" class="btn btn-ghost" onclick="resetRewardForm()">נקה</button>
+        </form>
+      </div>
+      <div class="card"><h3 class="section-title">פרסים בחנות</h3><div id="adminRewardsList" class="admin-list"></div></div>
+      <div class="card">
+        <h3 class="section-title">🧾 היסטוריית מימושים</h3>
+        <div class="table-wrap"><table><thead><tr><th>תאריך</th><th>ילד/ה</th><th>פרס</th><th>עלות</th><th>פעולה</th></tr></thead><tbody id="adminRedemptionsBody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- LOGS -->
+    <div id="tab-logs" class="tab-panel">
+      <div class="card">
+        <h3 class="section-title">📜 היסטוריית ביצועים ולוג</h3>
+        <div class="table-wrap"><table><thead><tr><th>תאריך ושעה</th><th>ילד/ה</th><th>משימה</th><th>ניקוד</th><th>פעולה</th></tr></thead><tbody id="adminLogsBody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="tab-settings" class="tab-panel">
+      <div class="card">
+        <h3 class="section-title">☁️ חיבור ל-Google Sheets</h3>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+          <div class="field" style="flex:1; min-width:260px;">
+            <label>Web App URL (מ-Google Apps Script)</label>
+            <input type="url" id="sheetUrlInput" placeholder="https://script.google.com/macros/s/.../exec" dir="ltr" />
+          </div>
+          <button class="btn btn-primary" onclick="saveSheetUrl()">שמור חיבור</button>
+          <button class="btn btn-outline" onclick="pullCloud()">⬇️ משוך</button>
+          <button class="btn btn-outline" onclick="pushCloud()">⬆️ דחוף</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="section-title">🔊 בדיקת והשמעת קובץ צליל (MP3 / WAV)</h3>
+        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">בחר קובץ מהמחשב/טלפון כדי להשמיע ולבדוק אותו לפני ההעלאה לתיקיית <code>sounds/</code>:</p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <input type="file" id="soundTestFileInput" accept=".mp3,.wav,audio/*" onchange="previewSoundFile(event)" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="playPreviewAudio()">▶️ השמע קובץ נבחר</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="playRandomCelebrationSound(true)">🎲 השמע צליל אקראי מהאפליקציה</button>
+        </div>
+        <audio id="soundPreviewPlayer" controls style="width:100%; margin-top:12px; display:none;"></audio>
+      </div>
+      <div class="card">
+        <h3 class="section-title">🔐 שינוי קוד PIN</h3>
+        <form onsubmit="changePin(event)" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+          <div class="field" style="max-width:200px;"><label>PIN חדש</label><input type="text" id="newPinInput" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" required /></div>
+          <button type="submit" class="btn btn-primary">עדכן</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3 class="section-title">💾 גיבוי ושחזור</h3>
+        <button class="btn btn-outline" onclick="exportData()">⬇️ ייצוא JSON</button>
+        <label class="btn btn-outline" style="cursor:pointer;">⬆️ ייבוא JSON<input type="file" accept=".json" style="display:none;" onchange="importData(event)" /></label>
+        <button class="btn btn-danger" onclick="resetAll()">🗑️ איפוס מלא</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="shared.js"></script>
+  <script>
+    const EMOJIS = ['🦁', '🦄', '🐼', '🦊', '🐯', '🐸', '🦋', '🚀', '🌟', '⚽', '🎨', '🦖'];
+    const REWARD_EMOJIS = [
+      '🍦', '🎮', '🎬', '🍕', '🍔', '🍟', '🍿', '🍫', '🍬',
+      '🍩', '🧁', '🍪', '🎁', '🧸', '🎨', '📚', '🎧', '⚽',
+      '🏀', '🚲', '🛴', '🎯', '🧩', '🎲', '🎟️', '🎪', '🏖️',
+      '🏊', '🎳', '🎤', '🎵', '💎', '👑', '🏆', '⭐', '💰'
+    ];
+    const COLORS = ['#3b82f6', '#ec4899', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#f97316'];
+
+    let state = loadLocalState();
+    let selectedEmoji = EMOJIS[0];
+    let selectedColor = COLORS[0];
+    let pinBuffer = '';
+    let toastTimer = null;
+
+    function showToast(msg, type = '') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `toast show ${type}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function updateSyncBadge(text, cls = '') {
+      const el = document.getElementById('sheetSyncStatus');
+      el.textContent = text;
+      el.className = `sync-status ${cls}`;
+    }
+
+    function saveAndSync() {
+      saveLocalState(state);
+      if (getEffectiveSheetUrl(state)) {
+        updateSyncBadge('מסנכרן...', '');
+        syncPushState(state)
+          .then(() => updateSyncBadge('סונכרן ✓', 'ok'))
+          .catch(() => updateSyncBadge('שגיאת סנכרון', 'err'));
+      }
+    }
+
+    async function pushCloud() {
+      if (!getEffectiveSheetUrl(state)) return showToast('הזן כתובת Web App תחילה');
+      try {
+        updateSyncBadge('דוחף...', '');
+        await syncPushState(state);
+        updateSyncBadge('סונכרן ✓', 'ok');
+        showToast('נשמר ב-Google Sheets ✓', 'success');
+      } catch {
+        updateSyncBadge('שגיאה', 'err');
+        showToast('שגיאה בשליחה');
+      }
+    }
+
+    async function pullCloud(silent = false) {
+      if (!getEffectiveSheetUrl(state)) { if (!silent) showToast('הזן כתובת Web App תחילה'); return; }
+      try {
+        updateSyncBadge('טוען...', '');
+        const remote = await syncPullState(state);
+        if (remote) {
+          state = remote;
+          saveLocalState(state);
+          renderAll();
+          updateSyncBadge('מעודכן ✓', 'ok');
+          if (!silent) showToast('הנתונים נטענו מהגיליון ✓', 'success');
+        } else {
+          updateSyncBadge('גיליון ריק', 'ok');
+        }
+      } catch {
+        updateSyncBadge('שגיאה', 'err');
+        if (!silent) showToast('שגיאה בטעינה');
+      }
+    }
+
+    function saveSheetUrl() {
+      state.settings.sheetUrl = document.getElementById('sheetUrlInput').value.trim();
+      saveLocalState(state);
+      if (state.settings.sheetUrl) pushCloud();
+      else updateSyncBadge('לא מחובר', '');
+    }
+
+    let previewObjectUrl = null;
+    function previewSoundFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = URL.createObjectURL(file);
+      const player = document.getElementById('soundPreviewPlayer');
+      player.src = previewObjectUrl;
+      player.style.display = 'block';
+      player.play().catch(() => {});
+      showToast(`נטען: ${file.name}`);
+    }
+
+    function playPreviewAudio() {
+      const player = document.getElementById('soundPreviewPlayer');
+      if (!player.src) return showToast('בחר קובץ MP3 או WAV תחילה');
+      player.currentTime = 0;
+      player.play().catch(() => showToast('לא ניתן להשמיע את הקובץ'));
+    }
+
+    // PIN
+    function pressPin(d) { if (pinBuffer.length < 6) { pinBuffer += d; document.getElementById('pinDisplay').textContent = '•'.repeat(pinBuffer.length); } }
+    function clearPin() { pinBuffer = pinBuffer.slice(0, -1); document.getElementById('pinDisplay').textContent = '•'.repeat(pinBuffer.length); }
+    function submitPin() {
+      if (pinBuffer === state.settings.pin) {
+        document.getElementById('pinGate').classList.add('hidden');
+        document.getElementById('adminMain').classList.remove('hidden');
+        renderAll();
+      } else {
+        document.getElementById('pinError').textContent = 'קוד שגוי';
+        pinBuffer = '';
+        document.getElementById('pinDisplay').textContent = '';
+      }
+    }
+
+    function switchTab(t) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${t}`));
+      renderAll();
+    }
+
+    function getKidPoints(kidId) {
+      return state.logs.filter(l => l.kidId === kidId).reduce((s, l) => s + Number(l.points || 0), 0);
+    }
+
+    function renderAll() {
+      document.getElementById('emojiPicker').innerHTML = EMOJIS.map(e => `<button type="button" class="emoji-opt ${e === selectedEmoji ? 'selected' : ''}" onclick="selectedEmoji='${e}';renderAll()">${e}</button>`).join('');
+      document.getElementById('colorPicker').innerHTML = COLORS.map(c => `<button type="button" class="color-opt ${c === selectedColor ? 'selected' : ''}" style="background:${c};" onclick="selectedColor='${c}';renderAll()"></button>`).join('');
+      const rewIcon = document.getElementById('rewardIconInput').value || '🍦';
+      document.getElementById('rewardEmojiPicker').innerHTML = REWARD_EMOJIS.map(e => `<button type="button" class="emoji-opt ${e === rewIcon ? 'selected' : ''}" onclick="document.getElementById('rewardIconInput').value='${e}';renderAll()">${e}</button>`).join('');
+
+      document.getElementById('taskKidInput').innerHTML = state.kids.map(k => `<option value="${k.id}">${escapeHtml(k.avatar + ' ' + k.name)}</option>`).join('');
+      document.getElementById('sheetUrlInput').value = getEffectiveSheetUrl(state);
+
+      document.getElementById('adminKidsList').innerHTML = state.kids.map(k => `
+        <div class="admin-item">
+          <div style="display:flex; align-items:center; gap:10px;"><div class="lb-avatar" style="background:${k.color};">${k.avatar}</div><div><strong>${escapeHtml(k.name)}</strong> <span style="color:var(--muted); font-size:0.84rem;">(${k.gender === 'girl' ? 'בת' : 'בן'})</span><div style="color:var(--muted); font-size:0.84rem;">סה״כ נקודות: ${getKidPoints(k.id)}</div></div></div>
+          <div><button class="btn btn-outline btn-sm" onclick="editKid('${k.id}')">✏️ עריכה</button> <button class="btn btn-danger btn-sm" onclick="deleteKid('${k.id}')">🗑️ מחיקה</button></div>
+        </div>
+      `).join('');
+
+      document.getElementById('adminTasksList').innerHTML = state.tasks.map(t => `
+        <div class="admin-item">
+          <div><strong>${escapeHtml(t.title)}</strong> <span style="color:#b45309;">(⭐ ${t.points})</span><div style="color:var(--muted); font-size:0.84rem;">${t.scope === 'personal' ? 'אישית' : (t.sharedMode === 'first_come' ? 'משותפת - כל הקודם זוכה' : 'משותפת - לכל ילד')} • ${t.frequency === 'weekly' ? 'שבועית' : 'יומית'}</div></div>
+          <div><button class="btn btn-outline btn-sm" onclick="editTask('${t.id}')">✏️ עריכה</button> <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">🗑️ מחיקה</button></div>
+        </div>
+      `).join('');
+
+      document.getElementById('adminRewardsList').innerHTML = state.rewards.map(r => `
+        <div class="admin-item">
+          <div style="display:flex; align-items:center; gap:10px;"><div style="font-size:28px;">${escapeHtml(r.icon || '🎁')}</div><div><strong>${escapeHtml(r.title)}</strong> <span style="color:#b45309;">(⭐ ${r.cost})</span></div></div>
+          <div><button class="btn btn-outline btn-sm" onclick="editReward('${r.id}')">✏️ עריכה</button> <button class="btn btn-danger btn-sm" onclick="deleteReward('${r.id}')">🗑️ מחיקה</button></div>
+        </div>
+      `).join('');
+
+      document.getElementById('adminRedemptionsBody').innerHTML = state.redemptions.length ? state.redemptions.map(r => `
+        <tr><td>${formatDateTime(r.redeemedAt)}</td><td><strong>${escapeHtml(r.kidName)}</strong></td><td>${escapeHtml(r.rewardTitle)}</td><td>-${r.cost}</td><td><button class="btn btn-danger btn-sm" onclick="undoRedemption('${r.id}')">↩️ בטל</button></td></tr>
+      `).join('') : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">אין מימושים עדיין</td></tr>`;
+
+      document.getElementById('adminLogsBody').innerHTML = state.logs.length ? state.logs.map(l => `
+        <tr><td>${formatDateTime(l.completedAt)}</td><td><strong>${escapeHtml(l.kidName)}</strong></td><td>${escapeHtml(l.taskTitle)}</td><td>+${l.points}</td><td><button class="btn btn-danger btn-sm" onclick="undoLog('${l.id}')">↩️ בטל</button></td></tr>
+      `).join('') : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">אין ביצועים עדיין</td></tr>`;
+    }
+
+    function saveKid(e) {
+      e.preventDefault();
+      const id = document.getElementById('editKidId').value;
+      const name = document.getElementById('kidNameInput').value.trim();
+      const gender = document.getElementById('kidGenderInput').value === 'girl' ? 'girl' : 'boy';
+      if (id) { const k = state.kids.find(x => x.id === id); if (k) { k.name = name; k.gender = gender; k.avatar = selectedEmoji; k.color = selectedColor; } }
+      else state.kids.push({ id: uid('kid'), name, gender, avatar: selectedEmoji, color: selectedColor });
+      saveAndSync(); resetKidForm(); renderAll(); showToast('נשמר ✓', 'success');
+    }
+    function editKid(id) {
+      const k = state.kids.find(x => x.id === id); if (!k) return;
+      document.getElementById('editKidId').value = k.id; document.getElementById('kidNameInput').value = k.name;
+      document.getElementById('kidGenderInput').value = k.gender === 'girl' ? 'girl' : 'boy';
+      selectedEmoji = k.avatar; selectedColor = k.color; renderAll();
+    }
+    function deleteKid(id) { if (!confirm('למחוק ילד/ה?')) return; state.kids = state.kids.filter(k => k.id !== id); saveAndSync(); renderAll(); }
+    function resetKidForm() { document.getElementById('editKidId').value = ''; document.getElementById('kidNameInput').value = ''; document.getElementById('kidGenderInput').value = 'boy'; }
+
+    function toggleTaskScopeFields() {
+      const s = document.getElementById('taskScopeInput').value;
+      document.getElementById('taskKidWrap').classList.toggle('hidden', s !== 'personal');
+      document.getElementById('taskSharedModeWrap').classList.toggle('hidden', s !== 'shared');
+    }
+    function saveTask(e) {
+      e.preventDefault();
+      const id = document.getElementById('editTaskId').value;
+      const scope = document.getElementById('taskScopeInput').value;
+      const p = {
+        title: document.getElementById('taskTitleInput').value.trim(),
+        description: document.getElementById('taskDescInput').value.trim(),
+        points: Number(document.getElementById('taskPointsInput').value) || 10,
+        scope, kidId: scope === 'personal' ? document.getElementById('taskKidInput').value : null,
+        sharedMode: scope === 'shared' ? document.getElementById('taskSharedModeInput').value : null,
+        frequency: document.getElementById('taskFreqInput').value,
+        recurrence: document.getElementById('taskRecurrenceInput').value
+      };
+      if (id) { const idx = state.tasks.findIndex(t => t.id === id); if (idx !== -1) state.tasks[idx] = { ...state.tasks[idx], ...p }; }
+      else state.tasks.push({ id: uid('task'), ...p });
+      saveAndSync(); resetTaskForm(); renderAll(); showToast('המשימה נשמרה ✓', 'success');
+    }
+    function editTask(id) {
+      const t = state.tasks.find(x => x.id === id); if (!t) return;
+      document.getElementById('editTaskId').value = t.id; document.getElementById('taskTitleInput').value = t.title;
+      document.getElementById('taskDescInput').value = t.description || ''; document.getElementById('taskPointsInput').value = t.points;
+      document.getElementById('taskScopeInput').value = t.scope; toggleTaskScopeFields();
+      if (t.kidId) document.getElementById('taskKidInput').value = t.kidId;
+      if (t.sharedMode) document.getElementById('taskSharedModeInput').value = t.sharedMode;
+      document.getElementById('taskFreqInput').value = t.frequency; document.getElementById('taskRecurrenceInput').value = t.recurrence;
+    }
+    function deleteTask(id) { if (!confirm('למחוק משימה?')) return; state.tasks = state.tasks.filter(t => t.id !== id); saveAndSync(); renderAll(); }
+    function resetTaskForm() { document.getElementById('editTaskId').value = ''; document.getElementById('taskTitleInput').value = ''; document.getElementById('taskDescInput').value = ''; document.getElementById('taskPointsInput').value = 10; }
+
+    function saveReward(e) {
+      e.preventDefault();
+      const id = document.getElementById('editRewardId').value;
+      const p = {
+        title: document.getElementById('rewardTitleInput').value.trim(),
+        description: document.getElementById('rewardDescInput').value.trim(),
+        cost: Number(document.getElementById('rewardCostInput').value) || 50,
+        icon: document.getElementById('rewardIconInput').value || '🎁'
+      };
+      if (id) { const idx = state.rewards.findIndex(r => r.id === id); if (idx !== -1) state.rewards[idx] = { ...state.rewards[idx], ...p }; }
+      else state.rewards.push({ id: uid('rew'), ...p });
+      saveAndSync(); resetRewardForm(); renderAll(); showToast('הפרס נשמר ✓', 'success');
+    }
+    function editReward(id) {
+      const r = state.rewards.find(x => x.id === id); if (!r) return;
+      document.getElementById('editRewardId').value = r.id; document.getElementById('rewardTitleInput').value = r.title;
+      document.getElementById('rewardDescInput').value = r.description || ''; document.getElementById('rewardCostInput').value = r.cost;
+      document.getElementById('rewardIconInput').value = r.icon || '🎁'; renderAll();
+    }
+    function deleteReward(id) { if (!confirm('למחוק פרס?')) return; state.rewards = state.rewards.filter(r => r.id !== id); saveAndSync(); renderAll(); }
+    function resetRewardForm() { document.getElementById('editRewardId').value = ''; document.getElementById('rewardTitleInput').value = ''; document.getElementById('rewardDescInput').value = ''; document.getElementById('rewardCostInput').value = 50; document.getElementById('rewardIconInput').value = '🍦'; renderAll(); }
+
+    function undoLog(id) { if (!confirm('לבטל סימון ולהחזיר נקודות?')) return; state.logs = state.logs.filter(l => l.id !== id); saveAndSync(); renderAll(); }
+    function undoRedemption(id) { if (!confirm('לבטל מימוש ולהחזיר נקודות?')) return; state.redemptions = state.redemptions.filter(r => r.id !== id); saveAndSync(); renderAll(); }
+    function changePin(e) { e.preventDefault(); state.settings.pin = document.getElementById('newPinInput').value.trim(); saveAndSync(); document.getElementById('newPinInput').value = ''; showToast('קוד PIN עודכן ✓', 'success'); }
+    function exportData() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+      a.download = `kids-tasks-backup-${getTodayKey()}.json`; a.click();
+    }
+    function importData(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { try { state = normalizeState(JSON.parse(r.result)); saveAndSync(); renderAll(); showToast('שוחזר ✓', 'success'); } catch { showToast('קובץ לא תקין'); } };
+      r.readAsText(f);
+    }
+    function resetAll() { if (!confirm('לאפס הכל?')) return; state = getDefaultState(); saveAndSync(); renderAll(); }
+
+    // INIT
+    if (getEffectiveSheetUrl(state)) { updateSyncBadge('מחובר', 'ok'); pullCloud(true); }
+  </script>
+</body>
+</html>
