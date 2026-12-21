@@ -1,5 +1,5 @@
 /**
- * Google Apps Script backend for "כוכבי הבית" (Kids Tasks App) - v2
+ * Google Apps Script backend for "כוכבי הבית" (Kids Tasks App) - v2.1
  */
 
 const TABS = {
@@ -28,10 +28,33 @@ function getOrCreateTab_(ss, tabDef) {
   return sheet;
 }
 
+function formatSheetTimeToHHMM_(val, timeZone) {
+  const tz = timeZone || Session.getScriptTimeZone() || 'Asia/Jerusalem';
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, tz, 'HH:mm');
+  }
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    const hm = trimmed.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+    if (hm) {
+      return hm[1].padStart(2, '0') + ':' + hm[2];
+    }
+    if (/^\d{4}-\d{2}-\d{2}T/.test(trimmed)) {
+      const d = new Date(trimmed);
+      if (!isNaN(d.getTime())) {
+        return Utilities.formatDate(d, tz, 'HH:mm');
+      }
+    }
+    return trimmed;
+  }
+  return val;
+}
+
 function readRowsAsObjects_(ss, tabDef) {
   const sheet = getOrCreateTab_(ss, tabDef);
   const lastRow = sheet.getLastRow();
   if (lastRow <= 1) return [];
+  const timeZone = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone() || 'Asia/Jerusalem';
   const values = sheet.getRange(2, 1, lastRow - 1, tabDef.headers.length).getValues();
   return values.map(row => {
     const obj = {};
@@ -41,6 +64,9 @@ function readRowsAsObjects_(ss, tabDef) {
       if (h === 'points' || h === 'cost') val = Number(val) || 0;
       if (h === 'hasTimeRange' || h === 'deleted') val = String(val) === 'true' || val === true;
       if (h === 'startDay' || h === 'endDay') val = (val === null || val === '') ? null : Number(val);
+      if (h === 'startTime' || h === 'endTime') {
+        val = val === null ? null : formatSheetTimeToHHMM_(val, timeZone);
+      }
       if (h === 'kidIds') {
         if (typeof val === 'string' && val.trim() !== '') {
           try {

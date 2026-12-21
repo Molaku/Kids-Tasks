@@ -61,6 +61,8 @@
     .task-card.done { background: #f0fdf4; border-color: #86efac; }
     .task-card.pending { background: #fffbeb; border-color: #fcd34d; }
     .task-card.ending-soon { border-color: #fb923c; background: #fff7ed; }
+    .task-card.expired { border-color: #fca5a5; background: #fef2f2; }
+    .task-card.upcoming { background: #f8fafc; border-color: #cbd5e1; opacity: 0.88; }
     .task-card.locked-other { background: #f8fafc; border-color: #cbd5e1; opacity: 0.8; }
     .task-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .task-title { font-size: 1.18rem; font-weight: 800; margin: 0 0 4px; }
@@ -260,8 +262,36 @@
       };
     }
 
-    function sortTasksByUrgency(tasks) {
-      return [...tasks].sort((a, b) => getTaskTimeStatus(a).urgencyMinutes - getTaskTimeStatus(b).urgencyMinutes);
+    function getTaskSortBucket(task, kidId) {
+      const { doneByThisKid, pendingByThisKid, lockedByOther } = getTaskCompletionInfo(task, kidId);
+      const isDone = Boolean(doneByThisKid);
+      const isPending = Boolean(pendingByThisKid);
+      const isLockedOther = Boolean(lockedByOther && !isDone && !isPending);
+
+      if (isDone) return 0;          // 1. הושלמו ואושרו
+      if (isPending) return 1;       // 2. הושלמו ועדיין לא אושרו
+      if (isLockedOther) return 2;   // 3. בוצעו ע"י מישהו אחר
+
+      const status = getTaskTimeStatus(task);
+      if (status.hasRange && status.isExpired) return 3;               // 4. פג תוקף
+      if (status.hasRange && status.isEndingSoon) return 4;            // 5. עומדות להסתיים
+      if (status.hasRange && status.state === 'upcoming') return 7;    // 8. טרם התחילו
+      if (status.hasRange) return 5;                                   // 6. טווח פעיל
+      return 6;                                                        // 7. ללא טווח
+    }
+
+    function sortTasksByUrgency(tasks, kidId) {
+      return [...tasks].sort((a, b) => {
+        const bucketDiff = getTaskSortBucket(a, kidId) - getTaskSortBucket(b, kidId);
+        if (bucketDiff !== 0) return bucketDiff;
+
+        const statusA = getTaskTimeStatus(a);
+        const statusB = getTaskTimeStatus(b);
+        if (statusA.urgencyMinutes !== statusB.urgencyMinutes) {
+          return statusA.urgencyMinutes - statusB.urgencyMinutes;
+        }
+        return String(a.title || '').localeCompare(String(b.title || ''), 'he');
+      });
     }
 
     function showScreen(id) {
@@ -308,8 +338,8 @@
         return true;
       });
 
-      const daily = sortTasksByUrgency(visible.filter(t => t.frequency !== 'weekly'));
-      const weekly = sortTasksByUrgency(visible.filter(t => t.frequency === 'weekly'));
+      const daily = sortTasksByUrgency(visible.filter(t => t.frequency !== 'weekly'), kid.id);
+      const weekly = sortTasksByUrgency(visible.filter(t => t.frequency === 'weekly'), kid.id);
 
       document.getElementById('kidDailyTasks').innerHTML = daily.length
         ? daily.map(t => buildTaskCardHtml(t, kid.id)).join('')
@@ -347,6 +377,10 @@
       const isLockedOther = Boolean(lockedByOther && !isDone && !isPending);
       const tStatus = getTaskTimeStatus(task);
 
+      const isExpired = !isDone && !isPending && !isLockedOther && Boolean(tStatus.hasRange && tStatus.isExpired);
+      const isUpcoming = !isDone && !isPending && !isLockedOther && !isExpired && Boolean(tStatus.hasRange && tStatus.state === 'upcoming');
+      const isEndingSoon = !isDone && !isPending && !isLockedOther && !isExpired && !isUpcoming && Boolean(tStatus.hasRange && tStatus.isEndingSoon);
+
       let badges = `<span class="badge ${task.frequency === 'weekly' ? 'badge-weekly' : 'badge-daily'}">${task.frequency === 'weekly' ? 'שבועית' : 'יומית'}</span>`;
       if (task.scope === 'shared') {
         badges += `<span class="badge badge-shared">משותפת</span>`;
@@ -357,17 +391,28 @@
 
       let timeAlert = '';
       if (!isDone && !isPending && !isLockedOther && tStatus.hasRange) {
-        if (tStatus.isEndingSoon) timeAlert = `<div class="task-time-alert">⏳ המשימה עומדת להסתיים! כדאי לבצע עכשיו כדי לא להפסיד ${task.points} נקודות.</div>`;
-        else if (tStatus.isExpired) timeAlert = `<div class="task-time-alert" style="background:#fee2e2; color:#991b1b;">⌛ טווח הזמן של המשימה עבר.</div>`;
+        if (isEndingSoon) timeAlert = `<div class="task-time-alert">⏳ המשימה עומדת להסתיים! כדאי לבצע עכשיו כדי לא להפסיד ${task.points} נקודות.</div>`;
+        else if (isExpired) timeAlert = `<div class="task-time-alert" style="background:#fee2e2; color:#991b1b;">⌛ טווח הזמן של המשימה עבר.</div>`;
+        else if (isUpcoming) timeAlert = `<div class="task-time-alert" style="background:#e2e8f0; color:#334155;">🕒 טווח המשימה עדיין לא החל.</div>`;
       }
 
       let actionBtn = '';
       if (isDone) actionBtn = `<button class="btn task-action-btn completed" disabled>✅ אושר! כל הכבוד (+${task.points})</button>`;
       else if (isPending) actionBtn = `<button class="btn task-action-btn pending" disabled>⏳ ממתין לאישור הורה</button>`;
-      else if (isLockedOther) actionBtn = `<button class="btn task-action-btn locked" disabled>🔒 ממתין לאישור / בוצעה ע״י ${escapeHtml(lockedByOther.kidName)}</button>`;
-      else actionBtn = `<button class="btn btn-success task-action-btn" onclick="completeTask('${task.id}', '${kidId}')">✔️ בוצעה! שלח לאישור הורה</button>`;
+      else if (isLockedOther) actionBtn = `<button class="btn task-action-btn locked" disabled>🔒 בוצע ע״י ${escapeHtml(lockedByOther.kidName)}</button>`;
+      else if (isExpired) actionBtn = `<button class="btn task-action-btn locked" disabled>⌛ טווח הזמן של המשימה עבר</button>`;
+      else if (isUpcoming) actionBtn = `<button class="btn task-action-btn locked" disabled>משימה לא החלה</button>`;
+      else actionBtn = `<button class="btn btn-success task-action-btn" onclick="completeTask('${task.id}', '${kidId}')">✔️ בוצע! שלח לאישור הורה</button>`;
 
-      const cardClasses = ['task-card', isDone ? 'done' : '', isPending ? 'pending' : '', isLockedOther ? 'locked-other' : '', (!isDone && !isPending && !isLockedOther && tStatus.isEndingSoon) ? 'ending-soon' : ''].join(' ');
+      const cardClasses = [
+        'task-card',
+        isDone ? 'done' : '',
+        isPending ? 'pending' : '',
+        isLockedOther ? 'locked-other' : '',
+        isExpired ? 'expired' : '',
+        isUpcoming ? 'upcoming' : '',
+        isEndingSoon ? 'ending-soon' : ''
+      ].join(' ');
 
       return `
         <div class="${cardClasses}">
@@ -389,7 +434,13 @@
       const kid = getActiveKids().find(k => k.id === kidId);
       if (!task || !kid) return;
       const info = getTaskCompletionInfo(task, kidId);
-      if (info.doneByThisKid || info.pendingByThisKid || info.lockedByOther) return;
+      const tStatus = getTaskTimeStatus(task);
+      if (
+        info.doneByThisKid ||
+        info.pendingByThisKid ||
+        info.lockedByOther ||
+        (tStatus.hasRange && (tStatus.isExpired || tStatus.state === 'upcoming'))
+      ) return;
 
       const now = new Date();
       const logItem = { id: uid('log'), kidId: kid.id, kidName: kid.name, taskId: task.id, taskTitle: task.title, points: Number(task.points), periodKey: getPeriodKey(task.frequency, now), dateKey: getTodayKey(now), weekKey: getWeekStartKey(now), completedAt: now.toISOString(), status: 'pending', approvedAt: null };
@@ -462,7 +513,8 @@
     document.getElementById('currentPeriodLabel').textContent = `שבוע שמתחיל ב-${getWeekStartKey()}`;
     renderHome();
     refreshFromCloud(true);
-    setInterval(() => refreshFromCloud(true), 60000);
+    setInterval(() => refreshFromCloud(true), 25000);
+    setInterval(() => { if (activeKidId) renderKidView(); }, 30000);
   </script>
 </body>
 </html>
