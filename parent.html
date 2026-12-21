@@ -489,24 +489,31 @@
       `).join('');
 
       document.getElementById('adminTasksList').innerHTML = state.tasks.map(t => {
-        const tStatus = getTaskTimeStatus(t);
-        let scopeTxt = '';
-        if (t.scope === 'personal') {
-          const names = getTaskAssignedKidIds(t)
-            .map(id => (state.kids.find(k => k.id === id) || {}).name || id)
-            .join(', ');
-          scopeTxt = `אישית (${names || 'ללא ילדים'})`;
-        } else {
-          scopeTxt = t.sharedMode === 'first_come' ? 'משותפת - כל הקודם זוכה' : 'משותפת - לכל ילד';
-        }
-        const recTxt = t.recurrence === 'one_time' ? 'חד-פעמית' : 'חוזרת';
-        const timeTxt = tStatus.hasRange ? ` • ⏰ ${tStatus.label}` : ' • ללא טווח';
-        return `
-          <div class="admin-item">
-            <div><strong>${escapeHtml(t.title)}</strong> <span style="color:#b45309;">(⭐ ${t.points})</span><div style="color:var(--muted); font-size:0.84rem;">${escapeHtml(scopeTxt)} • ${t.frequency === 'weekly' ? 'שבועית' : 'יומית'} • ${recTxt}${escapeHtml(timeTxt)}</div></div>
-            <div><button class="btn btn-outline btn-sm" onclick="editTask('${t.id}')">✏️ עריכה</button> <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">🗑️ מחיקה</button></div>
-          </div>
-        `;
+          const tStatus = getTaskTimeStatus(t);
+          let scopeTxt = '';
+          if (t.scope === 'personal') {
+            const names = getTaskAssignedKidIds(t)
+              .map(id => (state.kids.find(k => k.id === id) || {}).name || id)
+              .join(', ');
+            scopeTxt = `אישית (${names || 'ללא ילדים'})`;
+          } else {
+            scopeTxt = t.sharedMode === 'first_come' ? 'משותפת - כל הקודם זוכה' : 'משותפת - לכל ילד';
+          }
+          const recTxt = t.recurrence === 'one_time' ? 'חד-פעמית' : 'חוזרת';
+          const timeTxt = tStatus.hasRange ? ` • ⏰ ${tStatus.label}` : ' • ללא טווח';
+          const descHtml = t.description
+            ? `<div style="color:#475569; font-size:0.84rem; margin-top:3px;">📝 ${escapeHtml(t.description)}</div>`
+            : '';
+          return `
+            <div class="admin-item">
+              <div>
+                <strong>${escapeHtml(t.title)}</strong> <span style="color:#b45309;">(⭐ ${t.points})</span>
+                <div style="color:var(--muted); font-size:0.84rem;">${escapeHtml(scopeTxt)} • ${t.frequency === 'weekly' ? 'שבועית' : 'יומית'} • ${recTxt}${escapeHtml(timeTxt)}</div>
+                ${descHtml}
+              </div>
+              <div><button class="btn btn-outline btn-sm" onclick="editTask('${t.id}')">✏️ עריכה</button> <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">🗑️ מחיקה</button></div>
+            </div>
+          `;
       }).join('');
 
       document.getElementById('adminRewardsList').innerHTML = state.rewards.map(r => `

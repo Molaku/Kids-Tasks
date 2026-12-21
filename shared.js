@@ -90,15 +90,45 @@ function escapeHtml(str) {
   }[m]));
 }
 
-// ---------- TIME RANGE HELPERS (HH:MM) ----------
 function normalizeTimeHHMM(timeStr, fallback = '') {
-  if (!timeStr || typeof timeStr !== 'string') return fallback;
+  if (!timeStr) return fallback;
+  if (timeStr instanceof Date && !Number.isNaN(timeStr.getTime())) {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Jerusalem',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    }).formatToParts(timeStr);
+    const h = parts.find(p => p.type === 'hour')?.value;
+    const m = parts.find(p => p.type === 'minute')?.value;
+    return (h && m) ? `${h}:${m}` : fallback;
+  }
+  if (typeof timeStr !== 'string') return fallback;
   const trimmed = timeStr.trim();
+
   const match = trimmed.match(/^(\d{1,2}):(\d{1,2})(?::\d{1,2})?$/);
-  if (!match) return fallback;
-  const h = Math.min(23, Math.max(0, Number(match[1])));
-  const m = Math.min(59, Math.max(0, Number(match[2])));
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  if (match) {
+    const h = Math.min(23, Math.max(0, Number(match[1])));
+    const m = Math.min(59, Math.max(0, Number(match[2])));
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+
+  if (/^\d{4}-\d{2}-\d{2}T/.test(trimmed)) {
+    const d = new Date(trimmed);
+    if (!Number.isNaN(d.getTime())) {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Jerusalem',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(d);
+      const h = parts.find(p => p.type === 'hour')?.value;
+      const m = parts.find(p => p.type === 'minute')?.value;
+      return (h && m) ? `${h}:${m}` : fallback;
+    }
+  }
+
+  return fallback;
 }
 
 function parseTimeToMinutes(timeStr) {
