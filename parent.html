@@ -82,7 +82,7 @@
     <div style="font-size:1.25rem; font-weight:800;">⚙️ כוכבי הבית — ממשק הורים</div>
     <div style="display:flex; gap:8px; align-items:center;">
       <span id="sheetSyncStatus" class="sync-status">לא מחובר</span>
-      <a class="btn btn-ghost btn-sm" href="index2.html" style="text-decoration:none;">👦 לממשק הילדים</a>
+      <a class="btn btn-ghost btn-sm" href="index.html" style="text-decoration:none;">👦 לממשק הילדים</a>
     </div>
   </header>
 
@@ -270,7 +270,7 @@
     <div id="tab-settings" class="tab-panel">
       <div class="card">
         <h3 class="section-title">☁️ סנכרון מול Google Sheets</h3>
-        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">החיבור מוגדר קבוע בקובץ <code>shared2.js</code>. כאן ניתן לסנכרן ידנית בכל רגע:</p>
+        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">החיבור מוגדר קבוע בקובץ <code>shared.js</code>. כאן ניתן לסנכרן ידנית בכל רגע:</p>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <button class="btn btn-outline" onclick="pullCloud()">⬇️ משוך מהגיליון</button>
           <button class="btn btn-outline" onclick="pushCloud()">⬆️ דחוף הכל לגיליון</button>
@@ -303,7 +303,7 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="shared2.js"></script>
+  <script src="shared.js"></script>
   <script>
     const EMOJIS = ['🦁', '🦄', '🐼', '🦊', '🐯', '🐸', '🐺', '🚀', '🌟', '⚽', '🎨', '🦖'];
     const REWARD_EMOJIS = [

@@ -245,7 +245,7 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="shared2.js"></script>
+  <script src="shared.js"></script>
   <script>
     let state = loadLocalState();
     let activeKidId = null;
@@ -371,7 +371,7 @@
           <div class="kid-name">${escapeHtml(k.name)}</div>
           <div class="kid-points-pill">⭐ ${getKidPoints(k.id, 'total')} נקודות</div>
         </div>
-      `).join('') : `<div class="card empty-state" style="grid-column:1/-1;">אין עדיין ילדים. הוסיפו אותם דרך ממשק ההורים (parent2.html).</div>`;
+      `).join('') : `<div class="card empty-state" style="grid-column:1/-1;">אין עדיין ילדים. הוסיפו אותם דרך ממשק ההורים (parent.html).</div>`;
       document.getElementById('homeMiniLeaderboard').innerHTML = buildLeaderboardHtml('weekly', 3);
     }
 

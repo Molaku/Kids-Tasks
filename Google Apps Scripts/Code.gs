@@ -1,26 +1,14 @@
 /**
- * Google Apps Script backend for "כוכבי הבית" (Kids Tasks App)
- * גרסה משודרגת: כל קטגוריה נשמרת בלשונית נפרדת (שורה לכל רשומה),
- * כך שלא נתקלים במגבלת 50,000 תווים לתא ב-Google Sheets,
- * והנתונים קריאים ונוחים לצפייה להורים.
- *
- * איך להתקין / לעדכן:
- * 1. פתח גיליון Google Sheets (פרטי לחשבון ההורים בלבד - אל תשתף לעריכה עם הילדים!).
- * 2. בתפריט: Extensions -> Apps Script.
- * 3. מחק את הקוד הקיים והדבק את כל הקוד הזה, ושמור.
- * 4. לחץ Deploy -> Manage deployments -> Edit (או New deployment) -> Web app:
- *    - Execute as: Me
- *    - Who has access: Anyone
- * 5. לחץ Deploy והעתק את כתובת ה-Web App URL.
+ * Google Apps Script backend for "כוכבי הבית" (Kids Tasks App) - v2
  */
 
 const TABS = {
   settings: { name: 'Settings', headers: ['key', 'value'] },
-  kids: { name: 'Kids', headers: ['id', 'name', 'gender', 'avatar', 'color'] },
-  tasks: { name: 'Tasks', headers: ['id', 'title', 'description', 'points', 'scope', 'kidId', 'sharedMode', 'frequency', 'recurrence'] },
+  kids: { name: 'Kids', headers: ['id', 'name', 'gender', 'avatar', 'color', 'deleted'] },
+  tasks: { name: 'Tasks', headers: ['id', 'title', 'description', 'points', 'scope', 'kidId', 'kidIds', 'sharedMode', 'frequency', 'recurrence', 'hasTimeRange', 'startDay', 'startTime', 'endDay', 'endTime'] },
   rewards: { name: 'Rewards', headers: ['id', 'title', 'description', 'cost', 'icon'] },
   redemptions: { name: 'Redemptions', headers: ['id', 'kidId', 'kidName', 'rewardId', 'rewardTitle', 'cost', 'redeemedAt'] },
-  logs: { name: 'Logs', headers: ['id', 'kidId', 'kidName', 'taskId', 'taskTitle', 'points', 'periodKey', 'dateKey', 'weekKey', 'completedAt'] }
+  logs: { name: 'Logs', headers: ['id', 'kidId', 'kidName', 'taskId', 'taskTitle', 'points', 'periodKey', 'dateKey', 'weekKey', 'completedAt', 'status', 'approvedAt'] }
 };
 
 function getOrCreateTab_(ss, tabDef) {
@@ -29,6 +17,13 @@ function getOrCreateTab_(ss, tabDef) {
     sheet = ss.insertSheet(tabDef.name);
     sheet.getRange(1, 1, 1, tabDef.headers.length).setValues([tabDef.headers]);
     sheet.getRange(1, 1, 1, tabDef.headers.length).setFontWeight('bold');
+  } else {
+    const lastCol = Math.max(sheet.getLastColumn(), 1);
+    const existingHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    if (existingHeaders.length < tabDef.headers.length) {
+      sheet.getRange(1, 1, 1, tabDef.headers.length).setValues([tabDef.headers]);
+      sheet.getRange(1, 1, 1, tabDef.headers.length).setFontWeight('bold');
+    }
   }
   return sheet;
 }
@@ -42,13 +37,34 @@ function readRowsAsObjects_(ss, tabDef) {
     const obj = {};
     tabDef.headers.forEach((h, i) => {
       let val = row[i];
-      if (val === '') val = null;
+      if (val === '' || val === undefined) val = null;
       if (h === 'points' || h === 'cost') val = Number(val) || 0;
+      if (h === 'hasTimeRange' || h === 'deleted') val = String(val) === 'true' || val === true;
+      if (h === 'startDay' || h === 'endDay') val = (val === null || val === '') ? null : Number(val);
+      if (h === 'kidIds') {
+        if (typeof val === 'string' && val.trim() !== '') {
+          try {
+            val = JSON.parse(val);
+          } catch (e) {
+            val = val.split(',').map(s => s.trim()).filter(Boolean);
+          }
+        } else if (!Array.isArray(val)) {
+          val = null;
+        }
+      }
       if (val instanceof Date) val = val.toISOString();
       obj[h] = val;
     });
+    if (tabDef.name === 'Logs' && !obj.status) obj.status = 'approved';
     return obj;
   });
+}
+
+function serializeCell_(h, val) {
+  if (val === undefined || val === null) return '';
+  if (h === 'kidIds' && Array.isArray(val)) return JSON.stringify(val);
+  if (typeof val === 'boolean') return val ? 'true' : 'false';
+  return val;
 }
 
 function writeObjectsToTab_(ss, tabDef, items) {
@@ -58,8 +74,62 @@ function writeObjectsToTab_(ss, tabDef, items) {
     sheet.getRange(2, 1, lastRow - 1, tabDef.headers.length).clearContent();
   }
   if (!items || items.length === 0) return;
-  const rows = items.map(item => tabDef.headers.map(h => (item[h] === undefined || item[h] === null) ? '' : item[h]));
+  const rows = items.map(item => tabDef.headers.map(h => serializeCell_(h, item[h])));
   sheet.getRange(2, 1, rows.length, tabDef.headers.length).setValues(rows);
+}
+
+function upsertRowById_(ss, tabDef, item, idField = 'id') {
+  const sheet = getOrCreateTab_(ss, tabDef);
+  const lastRow = sheet.getLastRow();
+  const rowData = tabDef.headers.map(h => serializeCell_(h, item[h]));
+  if (lastRow > 1) {
+    const idColIndex = tabDef.headers.indexOf(idField) + 1;
+    const ids = sheet.getRange(2, idColIndex, lastRow - 1, 1).getValues().map(r => String(r[0]));
+    const idx = ids.indexOf(String(item[idField]));
+    if (idx !== -1) {
+      sheet.getRange(idx + 2, 1, 1, tabDef.headers.length).setValues([rowData]);
+      return;
+    }
+  }
+  sheet.appendRow(rowData);
+}
+
+function deleteRowById_(ss, tabDef, idValue, idField = 'id') {
+  const sheet = getOrCreateTab_(ss, tabDef);
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return false;
+  const idColIndex = tabDef.headers.indexOf(idField) + 1;
+  const ids = sheet.getRange(2, idColIndex, lastRow - 1, 1).getValues().map(r => String(r[0]));
+  const idx = ids.indexOf(String(idValue));
+  if (idx !== -1) {
+    sheet.deleteRow(idx + 2);
+    return true;
+  }
+  return false;
+}
+
+function mergeSettings_(ss, incomingSettings) {
+  const existingRows = readRowsAsObjects_(ss, TABS.settings);
+  const map = {};
+  existingRows.forEach(r => {
+    if (r.key) map[r.key] = r.value !== null ? String(r.value) : '';
+  });
+  if (incomingSettings && typeof incomingSettings === 'object') {
+    Object.keys(incomingSettings).forEach(k => {
+      if (incomingSettings[k] !== undefined && incomingSettings[k] !== null) {
+        map[k] = String(incomingSettings[k]);
+      }
+    });
+  }
+  map.updatedAt = new Date().toISOString();
+  const rows = Object.keys(map).map(k => ({ key: k, value: map[k] }));
+  writeObjectsToTab_(ss, TABS.settings, rows);
+}
+
+function jsonOut_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
 function doGet(e) {
@@ -82,43 +152,135 @@ function doGet(e) {
       logs: readRowsAsObjects_(ss, TABS.logs)
     };
 
-    const isEmpty = data.kids.length === 0 && data.tasks.length === 0 && data.logs.length === 0;
+    const isEmpty =
+      data.kids.length === 0 &&
+      data.tasks.length === 0 &&
+      data.rewards.length === 0 &&
+      data.redemptions.length === 0 &&
+      data.logs.length === 0 &&
+      settingsRows.length === 0;
+
     return ContentService
       .createTextOutput(isEmpty ? '{}' : JSON.stringify(data))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: false, error: err.toString() }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return jsonOut_({ ok: false, error: err.toString() });
   }
 }
 
 function doPost(e) {
+  const lock = LockService.getScriptLock();
   try {
+    lock.waitLock(10000);
     const rawBody = e && e.postData && e.postData.contents ? e.postData.contents : '';
     if (!rawBody) throw new Error('Empty payload');
-    const data = JSON.parse(rawBody);
+    const payload = JSON.parse(rawBody);
     const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-    const settingsItems = [
-      { key: 'pin', value: (data.settings && data.settings.pin) ? String(data.settings.pin) : '1234' },
-      { key: 'soundEnabled', value: (data.settings && data.settings.soundEnabled === false) ? 'false' : 'true' },
-      { key: 'updatedAt', value: new Date().toISOString() }
-    ];
+    if (payload.action) {
+      const action = payload.action;
 
-    writeObjectsToTab_(ss, TABS.settings, settingsItems);
-    writeObjectsToTab_(ss, TABS.kids, data.kids || []);
-    writeObjectsToTab_(ss, TABS.tasks, data.tasks || []);
-    writeObjectsToTab_(ss, TABS.rewards, data.rewards || []);
-    writeObjectsToTab_(ss, TABS.redemptions, data.redemptions || []);
-    writeObjectsToTab_(ss, TABS.logs, data.logs || []);
+      if (action === 'addLog') {
+        const logItem = payload.item;
+        if (!logItem || !logItem.id) throw new Error('Missing log item');
+        if (!logItem.status) logItem.status = 'pending';
 
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: true, updatedAt: new Date().toISOString() }))
-      .setMimeType(ContentService.MimeType.JSON);
+        if (payload.isFirstCome) {
+          const existingLogs = readRowsAsObjects_(ss, TABS.logs);
+          const duplicate = existingLogs.find(l =>
+            l.taskId === logItem.taskId &&
+            l.periodKey === logItem.periodKey &&
+            l.status !== 'rejected' &&
+            l.id !== logItem.id
+          );
+          if (duplicate) {
+            return jsonOut_({ ok: false, conflict: true, error: 'Already claimed by another child', existingBy: duplicate.kidName });
+          }
+        }
+        upsertRowById_(ss, TABS.logs, logItem, 'id');
+        return jsonOut_({ ok: true, action, id: logItem.id });
+      }
+
+      if (action === 'updateLogStatus') {
+        const existingLogs = readRowsAsObjects_(ss, TABS.logs);
+        const found = existingLogs.find(l => l.id === payload.id);
+        if (!found) return jsonOut_({ ok: false, error: 'Log not found' });
+        found.status = payload.status;
+        found.approvedAt = payload.status === 'approved' ? new Date().toISOString() : null;
+        upsertRowById_(ss, TABS.logs, found, 'id');
+        return jsonOut_({ ok: true, action, id: payload.id, status: found.status });
+      }
+
+      if (action === 'deleteLog') {
+        deleteRowById_(ss, TABS.logs, payload.id, 'id');
+        return jsonOut_({ ok: true, action, id: payload.id });
+      }
+
+      if (action === 'addRedemption') {
+        const redItem = payload.item;
+        if (!redItem || !redItem.id) throw new Error('Missing redemption item');
+        upsertRowById_(ss, TABS.redemptions, redItem, 'id');
+        return jsonOut_({ ok: true, action, id: redItem.id });
+      }
+
+      if (action === 'deleteRedemption') {
+        deleteRowById_(ss, TABS.redemptions, payload.id, 'id');
+        return jsonOut_({ ok: true, action, id: payload.id });
+      }
+
+      if (action === 'upsertKid') {
+        upsertRowById_(ss, TABS.kids, payload.item, 'id');
+        return jsonOut_({ ok: true, action, id: payload.item.id });
+      }
+
+      if (action === 'deleteKid') {
+        const kids = readRowsAsObjects_(ss, TABS.kids);
+        const kid = kids.find(k => k.id === payload.id);
+        if (kid) {
+          kid.deleted = true;
+          upsertRowById_(ss, TABS.kids, kid, 'id');
+        }
+        return jsonOut_({ ok: true, action, id: payload.id });
+      }
+
+      if (action === 'upsertTask') {
+        upsertRowById_(ss, TABS.tasks, payload.item, 'id');
+        return jsonOut_({ ok: true, action, id: payload.item.id });
+      }
+
+      if (action === 'deleteTask') {
+        deleteRowById_(ss, TABS.tasks, payload.id, 'id');
+        return jsonOut_({ ok: true, action, id: payload.id });
+      }
+
+      if (action === 'upsertReward') {
+        upsertRowById_(ss, TABS.rewards, payload.item, 'id');
+        return jsonOut_({ ok: true, action, id: payload.item.id });
+      }
+
+      if (action === 'deleteReward') {
+        deleteRowById_(ss, TABS.rewards, payload.id, 'id');
+        return jsonOut_({ ok: true, action, id: payload.id });
+      }
+
+      if (action === 'updateSettings') {
+        mergeSettings_(ss, payload.settings);
+        return jsonOut_({ ok: true, action });
+      }
+    }
+
+    const data = payload;
+    mergeSettings_(ss, data.settings || {});
+    if (Array.isArray(data.kids)) writeObjectsToTab_(ss, TABS.kids, data.kids);
+    if (Array.isArray(data.tasks)) writeObjectsToTab_(ss, TABS.tasks, data.tasks);
+    if (Array.isArray(data.rewards)) writeObjectsToTab_(ss, TABS.rewards, data.rewards);
+    if (Array.isArray(data.redemptions)) writeObjectsToTab_(ss, TABS.redemptions, data.redemptions);
+    if (Array.isArray(data.logs)) writeObjectsToTab_(ss, TABS.logs, data.logs);
+
+    return jsonOut_({ ok: true, updatedAt: new Date().toISOString() });
   } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: false, error: err.toString() }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return jsonOut_({ ok: false, error: err.toString() });
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
   }
 }
