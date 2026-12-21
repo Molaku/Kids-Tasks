@@ -53,9 +53,9 @@
     .kid-header-info { display: flex; align-items: center; gap: 16px; }
     .kid-avatar-sm { width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; font-size: 36px; flex-shrink: 0; }
     .kid-stats { display: flex; gap: 10px; flex-wrap: wrap; }
-    .stat-box { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 10px 16px; text-align: center; min-width: 86px; }
-    .stat-val { font-size: 1.4rem; font-weight: 800; color: var(--primary-dark); }
-    .stat-lbl { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .stat-box { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 10px 18px; text-align: center; min-width: 110px; }
+    .stat-val { font-size: 1.5rem; font-weight: 800; color: var(--primary-dark); }
+    .stat-lbl { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
     .tasks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
     .task-card { background: var(--card); border-radius: 22px; padding: 18px; box-shadow: var(--shadow); border: 3px solid #f1f5f9; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
     .task-card.done { background: #f0fdf4; border-color: #86efac; }
@@ -84,9 +84,6 @@
     .reward-card { background: var(--card); border-radius: 22px; padding: 18px; box-shadow: var(--shadow); border: 3px solid #fef3c7; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; text-align: center; }
     .reward-icon { font-size: 46px; line-height: 1.1; }
     .reward-cost { display: inline-flex; align-items: center; justify-content: center; gap: 4px; background: #fef3c7; color: #92400e; font-weight: 800; padding: 6px 14px; border-radius: 999px; margin: 0 auto; }
-    .filter-pills { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
-    .filter-pill { padding: 10px 18px; border-radius: 999px; border: 2px solid #e2e8f0; background: #fff; font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; color: #475569; }
-    .filter-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
     .lb-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px; background: #f8fafc; margin-bottom: 10px; border: 2px solid #f1f5f9; }
     .lb-row.rank-1 { background: linear-gradient(135deg, #fef9c3, #fef3c7); border-color: #fcd34d; }
     .lb-row.rank-2 { background: linear-gradient(135deg, #f1f5f9, #e2e8f0); border-color: #cbd5e1; }
@@ -117,7 +114,7 @@
       <span id="offlineBadge" class="offline-pill">📡 לא מסונכרן (<span id="offlineCount">0</span>)</span>
       <button class="btn btn-ghost btn-sm" onclick="refreshFromCloud()">🔄 רענן</button>
       <button class="btn btn-ghost btn-sm" onclick="goHome()">🏠 מסך ראשי</button>
-      <button class="btn btn-warning btn-sm" onclick="showLeaderboard()">🏆 לוח דירוג</button>
+      <button class="btn btn-warning btn-sm" onclick="showLeaderboard()">🏆 לוח ניקוד</button>
     </div>
   </header>
 
@@ -130,7 +127,7 @@
       <div id="kidsGrid" class="kids-grid"></div>
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-          <h2 class="section-title" style="margin:0;">🏆 מובילי השבוע</h2>
+          <h2 class="section-title" style="margin:0;">🏆 לוח ניקוד</h2>
           <button class="btn btn-ghost btn-sm" onclick="showLeaderboard()">לכל הטבלה ←</button>
         </div>
         <div id="homeMiniLeaderboard"></div>
@@ -146,9 +143,7 @@
           </div>
         </div>
         <div class="kid-stats">
-          <div class="stat-box"><div class="stat-val" id="kidStatDaily">0</div><div class="stat-lbl">היום (מאושר)</div></div>
-          <div class="stat-box"><div class="stat-val" id="kidStatWeekly">0</div><div class="stat-lbl">השבוע</div></div>
-          <div class="stat-box"><div class="stat-val" id="kidStatTotal">0</div><div class="stat-lbl">סה״כ</div></div>
+          <div class="stat-box"><div class="stat-val" id="kidStatTotal">0</div><div class="stat-lbl">ניקוד מצטבר</div></div>
         </div>
       </div>
 
@@ -165,12 +160,7 @@
 
     <section id="screen-leaderboard" class="screen">
       <div class="card">
-        <h2 class="section-title">🏆 לוח דירוג וכוכבים</h2>
-        <div class="filter-pills">
-          <button class="filter-pill active" data-filter="daily" onclick="setLbFilter('daily')">היום (יומי)</button>
-          <button class="filter-pill" data-filter="weekly" onclick="setLbFilter('weekly')">השבוע (ראשון-שבת)</button>
-          <button class="filter-pill" data-filter="total" onclick="setLbFilter('total')">מצטבר (הכל)</button>
-        </div>
+        <h2 class="section-title">🏆 לוח ניקוד</h2>
         <div id="leaderboardList"></div>
       </div>
     </section>
@@ -182,7 +172,6 @@
   <script>
     let state = loadLocalState();
     let activeKidId = null;
-    let lbFilter = 'daily';
     let toastTimer = null;
 
     function showToast(msg, type = '') {
@@ -228,21 +217,20 @@
       }
     }
 
-    function getKidPoints(kidId, filter = 'total') {
-      const todayKey = getTodayKey();
-      const weekKey = getWeekStartKey();
-      return state.logs.filter(log => {
-        if (log.kidId !== kidId || log.status !== 'approved') return false;
-        if (filter === 'daily') return log.dateKey === todayKey;
-        if (filter === 'weekly') return log.weekKey === weekKey;
-        return true;
-      }).reduce((sum, l) => sum + Number(l.points || 0), 0);
+    function getKidEarnedPoints(kidId) {
+      return state.logs
+        .filter(log => log.kidId === kidId && log.status === 'approved')
+        .reduce((sum, l) => sum + Number(l.points || 0), 0);
+    }
+
+    function getKidSpentPoints(kidId) {
+      return state.redemptions
+        .filter(r => r.kidId === kidId)
+        .reduce((sum, r) => sum + Number(r.cost || 0), 0);
     }
 
     function getKidAvailablePoints(kidId) {
-      const earned = getKidPoints(kidId, 'total');
-      const spent = state.redemptions.filter(r => r.kidId === kidId).reduce((sum, r) => sum + Number(r.cost || 0), 0);
-      return Math.max(0, earned - spent);
+      return Math.max(0, getKidEarnedPoints(kidId) - getKidSpentPoints(kidId));
     }
 
     function getTaskCompletionInfo(task, kidId) {
@@ -311,21 +299,20 @@
         <div class="kid-card" style="border-color:${k.color}33;" onclick="openKid('${k.id}')">
           <div class="kid-avatar" style="background:${k.color};">${k.avatar}</div>
           <div class="kid-name">${escapeHtml(k.name)}</div>
-          <div class="kid-points-pill">⭐ ${getKidPoints(k.id, 'total')} נקודות</div>
+          <div class="kid-points-pill">⭐ ${getKidAvailablePoints(k.id)} נקודות</div>
         </div>
       `).join('') : `<div class="card empty-state" style="grid-column:1/-1;">אין עדיין ילדים. הוסיפו אותם דרך ממשק ההורים (parent.html).</div>`;
-      document.getElementById('homeMiniLeaderboard').innerHTML = buildLeaderboardHtml('weekly', 3);
+      document.getElementById('homeMiniLeaderboard').innerHTML = buildLeaderboardHtml(3);
     }
 
     function renderKidView() {
       const kid = getActiveKids().find(k => k.id === activeKidId);
       if (!kid) { goHome(); return; }
+      const available = getKidAvailablePoints(kid.id);
       document.getElementById('activeKidAvatar').textContent = kid.avatar;
       document.getElementById('activeKidAvatar').style.background = kid.color;
       document.getElementById('activeKidName').textContent = `היי ${kid.name}!`;
-      document.getElementById('kidStatDaily').textContent = getKidPoints(kid.id, 'daily');
-      document.getElementById('kidStatWeekly').textContent = getKidPoints(kid.id, 'weekly');
-      document.getElementById('kidStatTotal').textContent = getKidPoints(kid.id, 'total');
+      document.getElementById('kidStatTotal').textContent = available;
 
       const visible = state.tasks.filter(t => {
         if (t.scope === 'personal') {
@@ -348,7 +335,6 @@
         ? weekly.map(t => buildTaskCardHtml(t, kid.id)).join('')
         : `<div class="card empty-state" style="grid-column:1/-1;">אין משימות שבועיות כרגע 🌟</div>`;
 
-      const available = getKidAvailablePoints(kid.id);
       document.getElementById('kidAvailablePoints').textContent = available;
       document.getElementById('kidRewardsGrid').innerHTML = state.rewards.length ? state.rewards.map(r => {
         const canAfford = available >= Number(r.cost);
@@ -400,7 +386,7 @@
       if (isDone) actionBtn = `<button class="btn task-action-btn completed" disabled>✅ אושר! כל הכבוד (+${task.points})</button>`;
       else if (isPending) actionBtn = `<button class="btn task-action-btn pending" disabled>⏳ ממתין לאישור הורה</button>`;
       else if (isLockedOther) actionBtn = `<button class="btn task-action-btn locked" disabled>🔒 בוצע ע״י ${escapeHtml(lockedByOther.kidName)}</button>`;
-      else if (isExpired) actionBtn = `<button class="btn task-action-btn locked" disabled>⌛ טווח הזמן של המשימה עבר</button>`;
+      else if (isExpired) actionBtn = `<button class="btn task-action-btn locked" disabled>טווח הזמן של המשימה עבר</button>`;
       else if (isUpcoming) actionBtn = `<button class="btn task-action-btn locked" disabled>משימה לא החלה</button>`;
       else actionBtn = `<button class="btn btn-success task-action-btn" onclick="completeTask('${task.id}', '${kidId}')">✔️ בוצע! שלח לאישור הורה</button>`;
 
@@ -493,10 +479,11 @@
       updateOfflineBadge();
     }
 
-    function setLbFilter(f) { lbFilter = f; document.querySelectorAll('.filter-pill').forEach(b => b.classList.toggle('active', b.dataset.filter === f)); renderLeaderboard(); }
-    function renderLeaderboard() { document.getElementById('leaderboardList').innerHTML = buildLeaderboardHtml(lbFilter); }
-    function buildLeaderboardHtml(filter, limit = null) {
-      const rows = getActiveKids().map(k => ({ kid: k, score: getKidPoints(k.id, filter) })).sort((a, b) => b.score - a.score);
+    function renderLeaderboard() { document.getElementById('leaderboardList').innerHTML = buildLeaderboardHtml(); }
+    function buildLeaderboardHtml(limit = null) {
+      const rows = getActiveKids()
+        .map(k => ({ kid: k, score: getKidAvailablePoints(k.id) }))
+        .sort((a, b) => b.score - a.score || String(a.kid.name || '').localeCompare(String(b.kid.name || ''), 'he'));
       const sliced = limit ? rows.slice(0, limit) : rows;
       const medals = ['🥇', '🥈', '🥉'];
       return sliced.length ? sliced.map((r, i) => `
