@@ -20,6 +20,7 @@
       --success: #22c55e;
       --success-dark: #16a34a;
       --warning: #f59e0b;
+      --danger: #ef4444;
       --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
       --radius: 22px;
     }
@@ -45,6 +46,12 @@
     .brand-title { font-size: 1.3rem; font-weight: 800; color: #0f172a; line-height: 1.1; }
     .brand-sub { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
     .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .offline-pill {
+      display: none; align-items: center; gap: 5px;
+      background: #fee2e2; color: #991b1b; padding: 6px 12px; border-radius: 999px;
+      font-size: 0.8rem; font-weight: 700;
+    }
+    .offline-pill.show { display: inline-flex; }
     .btn {
       border: none; border-radius: 14px; padding: 12px 18px; font-family: inherit;
       font-size: 1rem; font-weight: 700; cursor: pointer;
@@ -97,13 +104,19 @@
       border: 3px solid #f1f5f9; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
     }
     .task-card.done { background: #f0fdf4; border-color: #86efac; }
-    .task-card.locked-other { background: #f8fafc; border-color: #cbd5e1; opacity: 0.78; }
+    .task-card.pending { background: #fffbeb; border-color: #fcd34d; }
+    .task-card.ending-soon { border-color: #fb923c; background: #fff7ed; }
+    .task-card.locked-other { background: #f8fafc; border-color: #cbd5e1; opacity: 0.8; }
     .task-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .task-title { font-size: 1.18rem; font-weight: 800; margin: 0 0 4px; }
     .task-desc { margin: 0; color: var(--muted); font-size: 0.94rem; line-height: 1.4; }
     .task-points {
       background: linear-gradient(135deg, #fde68a, #fbbf24); color: #78350f;
       font-weight: 800; padding: 6px 12px; border-radius: 14px; white-space: nowrap; flex-shrink: 0;
+    }
+    .task-time-alert {
+      margin-top: 8px; padding: 6px 10px; border-radius: 10px;
+      background: #ffedd5; color: #9a3412; font-size: 0.84rem; font-weight: 700;
     }
     .task-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
     .badge { font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #e2e8f0; color: #334155; }
@@ -112,8 +125,10 @@
     .badge-shared { background: #fce7f3; color: #9d174d; }
     .badge-first { background: #ffedd5; color: #9a3412; }
     .badge-once { background: #fef9c3; color: #854d0e; }
-    .task-action-btn { width: 100%; min-height: 54px; font-size: 1.08rem; border-radius: 16px; }
+    .badge-time { background: #e0f2fe; color: #075985; }
+    .task-action-btn { width: 100%; min-height: 54px; font-size: 1.05rem; border-radius: 16px; }
     .task-action-btn.completed { background: #dcfce7; color: #166534; border: 2px solid #86efac; cursor: default; }
+    .task-action-btn.pending { background: #fef3c7; color: #92400e; border: 2px solid #fcd34d; cursor: default; }
     .task-action-btn.locked { background: #e2e8f0; color: #475569; cursor: not-allowed; }
     .reward-card {
       background: var(--card); border-radius: 22px; padding: 18px; box-shadow: var(--shadow);
@@ -164,6 +179,7 @@
       </div>
     </div>
     <div class="nav-actions">
+      <span id="offlineBadge" class="offline-pill">📡 לא מסונכרן (<span id="offlineCount">0</span>)</span>
       <button class="btn btn-ghost btn-sm" id="soundToggleBtn" onclick="toggleSound()">🔊 צלילים</button>
       <button class="btn btn-ghost btn-sm" onclick="refreshFromCloud()">🔄 רענן</button>
       <button class="btn btn-ghost btn-sm" onclick="goHome()">🏠 מסך ראשי</button>
@@ -197,7 +213,7 @@
           </div>
         </div>
         <div class="kid-stats">
-          <div class="stat-box"><div class="stat-val" id="kidStatDaily">0</div><div class="stat-lbl">היום</div></div>
+          <div class="stat-box"><div class="stat-val" id="kidStatDaily">0</div><div class="stat-lbl">היום (מאושר)</div></div>
           <div class="stat-box"><div class="stat-val" id="kidStatWeekly">0</div><div class="stat-lbl">השבוע</div></div>
           <div class="stat-box"><div class="stat-val" id="kidStatTotal">0</div><div class="stat-lbl">סה״כ</div></div>
         </div>
@@ -229,7 +245,7 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="shared.js"></script>
+  <script src="shared2.js"></script>
   <script>
     let state = loadLocalState();
     let activeKidId = null;
@@ -241,16 +257,18 @@
       el.textContent = msg;
       el.className = `toast show ${type}`;
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
     }
 
-    function saveAndSync() {
-      saveLocalState(state);
-      syncPushState(state)
-        .then(res => {
-          if (res && res.ok) clearPendingQueue();
-        })
-        .catch(err => console.warn('Sync push failed (kept in pending queue):', err));
+    function updateOfflineBadge() {
+      const count = getPendingCount();
+      const badge = document.getElementById('offlineBadge');
+      document.getElementById('offlineCount').textContent = count;
+      badge.classList.toggle('show', count > 0);
+    }
+
+    function getActiveKids() {
+      return state.kids.filter(k => !k.deleted);
     }
 
     async function refreshFromCloud(silent = false) {
@@ -259,21 +277,20 @@
         return;
       }
       try {
+        await flushPendingQueue(state);
         const remote = await syncPullState(state);
         if (remote) {
-          const { merged, hadPending } = mergePendingIntoState(remote);
+          const { merged } = mergePendingIntoState(remote);
           state = merged;
           saveLocalState(state);
-          if (hadPending) {
-            await syncPushState(state);
-            clearPendingQueue();
-          }
           updateSoundBtn();
+          updateOfflineBadge();
           if (activeKidId) renderKidView();
           else renderHome();
-          if (!silent) showToast(hadPending ? 'הנתונים מוזגו וסונכרנו לענן ✓' : 'הנתונים עודכנו מהענן ✓', 'success');
+          if (!silent) showToast('הנתונים עודכנו מהענן ✓', 'success');
         }
       } catch (e) {
+        updateOfflineBadge();
         if (!silent) showToast('שגיאה ברענון מהענן (עובד במצב מקומי)');
       }
     }
@@ -295,6 +312,7 @@
       const weekKey = getWeekStartKey();
       return state.logs.filter(log => {
         if (log.kidId !== kidId) return false;
+        if (log.status !== 'approved') return false;
         if (filter === 'daily') return log.dateKey === todayKey;
         if (filter === 'weekly') return log.weekKey === weekKey;
         return true;
@@ -309,12 +327,29 @@
 
     function getTaskCompletionInfo(task, kidId) {
       const periodKey = getPeriodKey(task.frequency);
-      const relevant = state.logs.filter(l => l.taskId === task.id && (task.recurrence === 'one_time' ? true : l.periodKey === periodKey));
+      const relevant = state.logs.filter(l =>
+        l.taskId === task.id &&
+        l.status !== 'rejected' &&
+        (task.recurrence === 'one_time' ? true : l.periodKey === periodKey)
+      );
+      const mine = relevant.find(l => l.kidId === kidId);
+      const otherFirstCome = (task.scope === 'shared' && task.sharedMode === 'first_come')
+        ? relevant.find(l => l.kidId !== kidId)
+        : null;
       return {
-        doneByThisKid: relevant.find(l => l.kidId === kidId),
-        doneByOther: (task.scope === 'shared' && task.sharedMode === 'first_come') ? relevant.find(l => l.kidId !== kidId) : null,
-        anyDone: relevant.length > 0
+        doneByThisKid: mine && mine.status === 'approved' ? mine : null,
+        pendingByThisKid: mine && mine.status === 'pending' ? mine : null,
+        lockedByOther: otherFirstCome || null,
+        anyDoneOrPending: relevant.length > 0
       };
+    }
+
+    function sortTasksByUrgency(tasks) {
+      return [...tasks].sort((a, b) => {
+        const ta = getTaskTimeStatus(a);
+        const tb = getTaskTimeStatus(b);
+        return ta.urgencyMinutes - tb.urgencyMinutes;
+      });
     }
 
     function showScreen(id) {
@@ -328,19 +363,20 @@
     function showLeaderboard() { renderLeaderboard(); showScreen('screen-leaderboard'); }
 
     function renderHome() {
+      const kids = getActiveKids();
       const grid = document.getElementById('kidsGrid');
-      grid.innerHTML = state.kids.length ? state.kids.map(k => `
+      grid.innerHTML = kids.length ? kids.map(k => `
         <div class="kid-card" style="border-color:${k.color}33;" onclick="openKid('${k.id}')">
           <div class="kid-avatar" style="background:${k.color};">${k.avatar}</div>
           <div class="kid-name">${escapeHtml(k.name)}</div>
           <div class="kid-points-pill">⭐ ${getKidPoints(k.id, 'total')} נקודות</div>
         </div>
-      `).join('') : `<div class="card empty-state" style="grid-column:1/-1;">אין עדיין ילדים. הוסיפו אותם דרך ממשק ההורים (parent.html).</div>`;
+      `).join('') : `<div class="card empty-state" style="grid-column:1/-1;">אין עדיין ילדים. הוסיפו אותם דרך ממשק ההורים (parent2.html).</div>`;
       document.getElementById('homeMiniLeaderboard').innerHTML = buildLeaderboardHtml('weekly', 3);
     }
 
     function renderKidView() {
-      const kid = state.kids.find(k => k.id === activeKidId);
+      const kid = getActiveKids().find(k => k.id === activeKidId);
       if (!kid) { goHome(); return; }
       document.getElementById('activeKidAvatar').textContent = kid.avatar;
       document.getElementById('activeKidAvatar').style.background = kid.color;
@@ -350,16 +386,25 @@
       document.getElementById('kidStatTotal').textContent = getKidPoints(kid.id, 'total');
 
       const visible = state.tasks.filter(t => {
-        if (t.scope === 'personal' && t.kidId !== kid.id) return false;
+        if (t.scope === 'personal') {
+          const assigned = getTaskAssignedKidIds(t);
+          if (!assigned.includes(kid.id)) return false;
+        }
         const info = getTaskCompletionInfo(t, kid.id);
-        if (t.recurrence === 'one_time' && info.anyDone && (t.scope === 'personal' || t.sharedMode === 'first_come' || info.doneByThisKid)) return false;
+        if (t.recurrence === 'one_time' && info.doneByThisKid) return false;
+        if (t.recurrence === 'one_time' && t.scope === 'shared' && t.sharedMode === 'first_come' && info.anyDoneOrPending && !info.pendingByThisKid) return false;
         return true;
       });
-      const daily = visible.filter(t => t.frequency === 'daily');
-      const weekly = visible.filter(t => t.frequency === 'weekly');
 
-      document.getElementById('kidDailyTasks').innerHTML = daily.length ? daily.map(t => buildTaskCardHtml(t, kid.id)).join('') : `<div class="card empty-state" style="grid-column:1/-1;">אין משימות יומיות כרגע 🎉</div>`;
-      document.getElementById('kidWeeklyTasks').innerHTML = weekly.length ? weekly.map(t => buildTaskCardHtml(t, kid.id)).join('') : `<div class="card empty-state" style="grid-column:1/-1;">אין משימות שבועיות כרגע 🌟</div>`;
+      const daily = sortTasksByUrgency(visible.filter(t => t.frequency === 'daily'));
+      const weekly = sortTasksByUrgency(visible.filter(t => t.frequency === 'weekly'));
+
+      document.getElementById('kidDailyTasks').innerHTML = daily.length
+        ? daily.map(t => buildTaskCardHtml(t, kid.id)).join('')
+        : `<div class="card empty-state" style="grid-column:1/-1;">אין משימות יומיות כרגע 🎉</div>`;
+      document.getElementById('kidWeeklyTasks').innerHTML = weekly.length
+        ? weekly.map(t => buildTaskCardHtml(t, kid.id)).join('')
+        : `<div class="card empty-state" style="grid-column:1/-1;">אין משימות שבועיות כרגע 🌟</div>`;
 
       const available = getKidAvailablePoints(kid.id);
       document.getElementById('kidAvailablePoints').textContent = available;
@@ -384,75 +429,145 @@
     }
 
     function buildTaskCardHtml(task, kidId) {
-      const { doneByThisKid, doneByOther } = getTaskCompletionInfo(task, kidId);
+      const { doneByThisKid, pendingByThisKid, lockedByOther } = getTaskCompletionInfo(task, kidId);
       const isDone = Boolean(doneByThisKid);
-      const isLockedOther = Boolean(doneByOther && !isDone);
+      const isPending = Boolean(pendingByThisKid);
+      const isLockedOther = Boolean(lockedByOther && !isDone && !isPending);
+      const tStatus = getTaskTimeStatus(task);
+
       let badges = `<span class="badge ${task.frequency === 'weekly' ? 'badge-weekly' : 'badge-daily'}">${task.frequency === 'weekly' ? 'שבועית' : 'יומית'}</span>`;
       if (task.scope === 'shared') {
         badges += `<span class="badge badge-shared">משותפת</span>`;
         if (task.sharedMode === 'first_come') badges += `<span class="badge badge-first">כל הקודם זוכה</span>`;
       }
       if (task.recurrence === 'one_time') badges += `<span class="badge badge-once">חד-פעמית</span>`;
+      if (tStatus.hasRange) badges += `<span class="badge badge-time">⏰ ${escapeHtml(tStatus.label)}</span>`;
 
-      const actionBtn = isDone
-        ? `<button class="btn task-action-btn completed" disabled>✅ הושלם! כל הכבוד</button>`
-        : isLockedOther
-          ? `<button class="btn task-action-btn locked" disabled>🔒 בוצעה ע״י ${escapeHtml(doneByOther.kidName)}</button>`
-          : `<button class="btn btn-success task-action-btn" onclick="completeTask('${task.id}', '${kidId}')">✔️ בוצעה! (+${task.points})</button>`;
+      let timeAlert = '';
+      if (!isDone && !isPending && !isLockedOther && tStatus.hasRange) {
+        if (tStatus.isEndingSoon) {
+          timeAlert = `<div class="task-time-alert">⏳ המשימה עומדת להסתיים! כדאי לבצע עכשיו כדי לא להפסיד ${task.points} נקודות.</div>`;
+        } else if (tStatus.isExpired) {
+          timeAlert = `<div class="task-time-alert" style="background:#fee2e2; color:#991b1b;">⌛ טווח הזמן של המשימה עבר.</div>`;
+        }
+      }
+
+      let actionBtn = '';
+      if (isDone) {
+        actionBtn = `<button class="btn task-action-btn completed" disabled>✅ אושר! כל הכבוד (+${task.points})</button>`;
+      } else if (isPending) {
+        actionBtn = `<button class="btn task-action-btn pending" disabled>⏳ ממתין לאישור הורה</button>`;
+      } else if (isLockedOther) {
+        actionBtn = `<button class="btn task-action-btn locked" disabled>🔒 ממתין לאישור / בוצעה ע״י ${escapeHtml(lockedByOther.kidName)}</button>`;
+      } else {
+        actionBtn = `<button class="btn btn-success task-action-btn" onclick="completeTask('${task.id}', '${kidId}')">✔️ בוצעה! שלח לאישור הורה</button>`;
+      }
+
+      const cardClasses = [
+        'task-card',
+        isDone ? 'done' : '',
+        isPending ? 'pending' : '',
+        isLockedOther ? 'locked-other' : '',
+        (!isDone && !isPending && !isLockedOther && tStatus.isEndingSoon) ? 'ending-soon' : ''
+      ].join(' ');
 
       return `
-        <div class="task-card ${isDone ? 'done' : ''} ${isLockedOther ? 'locked-other' : ''}">
+        <div class="${cardClasses}">
           <div>
             <div class="task-top">
               <div><h4 class="task-title">${escapeHtml(task.title)}</h4>${task.description ? `<p class="task-desc">${escapeHtml(task.description)}</p>` : ''}</div>
               <div class="task-points">⭐ ${task.points}</div>
             </div>
             <div class="task-badges">${badges}</div>
+            ${timeAlert}
           </div>
           ${actionBtn}
         </div>
       `;
     }
 
-    function completeTask(taskId, kidId) {
+    async function completeTask(taskId, kidId) {
       const task = state.tasks.find(t => t.id === taskId);
-      const kid = state.kids.find(k => k.id === kidId);
+      const kid = getActiveKids().find(k => k.id === kidId);
       if (!task || !kid) return;
       const info = getTaskCompletionInfo(task, kidId);
-      if (info.doneByThisKid || info.doneByOther) return;
+      if (info.doneByThisKid || info.pendingByThisKid || info.lockedByOther) return;
 
       const now = new Date();
       const logItem = {
-        id: uid('log'), kidId: kid.id, kidName: kid.name, taskId: task.id, taskTitle: task.title,
-        points: Number(task.points), periodKey: getPeriodKey(task.frequency, now),
-        dateKey: getTodayKey(now), weekKey: getWeekStartKey(now), completedAt: now.toISOString()
+        id: uid('log'),
+        kidId: kid.id,
+        kidName: kid.name,
+        taskId: task.id,
+        taskTitle: task.title,
+        points: Number(task.points),
+        periodKey: getPeriodKey(task.frequency, now),
+        dateKey: getTodayKey(now),
+        weekKey: getWeekStartKey(now),
+        completedAt: now.toISOString(),
+        status: 'pending',
+        approvedAt: null
       };
+
+      const isFirstCome = task.scope === 'shared' && task.sharedMode === 'first_come';
       state.logs.unshift(logItem);
-      queuePendingLog(logItem);
-      saveAndSync();
+      saveLocalState(state);
+
+      const actionPayload = { action: 'addLog', item: logItem, isFirstCome };
+      enqueuePendingAction(actionPayload);
+      updateOfflineBadge();
+
       launchConfetti();
       playRandomCelebrationSound(state.settings.soundEnabled, kid.gender);
       const phrase = getRandomEncouragingPhrase(kid.gender);
-      showToast(`🎉 ${kid.name}, ${phrase} (+${task.points})`, 'success');
+      showToast(`🎉 ${kid.name}, ${phrase} נשלח לאישור הורה!`, 'success');
       renderKidView();
+
+      const res = await syncSendAction(state, actionPayload);
+      if (res && res.ok) {
+        removePendingAction(a => a.action === 'addLog' && a.item && a.item.id === logItem.id);
+      } else if (res && res.conflict) {
+        removePendingAction(a => a.action === 'addLog' && a.item && a.item.id === logItem.id);
+        state.logs = state.logs.filter(l => l.id !== logItem.id);
+        saveLocalState(state);
+        showToast(`המשימה כבר נתפסה ע״י ${res.existingBy || 'ילד אחר'}`);
+        renderKidView();
+      }
+      updateOfflineBadge();
     }
 
-    function redeemReward(rewardId, kidId) {
+    async function redeemReward(rewardId, kidId) {
       const reward = state.rewards.find(r => r.id === rewardId);
-      const kid = state.kids.find(k => k.id === kidId);
+      const kid = getActiveKids().find(k => k.id === kidId);
       if (!reward || !kid || getKidAvailablePoints(kidId) < Number(reward.cost)) return;
       if (!confirm(`לממש את "${reward.title}" בעלות ${reward.cost} נקודות?`)) return;
+
       const redItem = {
-        id: uid('red'), kidId: kid.id, kidName: kid.name, rewardId: reward.id,
-        rewardTitle: reward.title, cost: Number(reward.cost), redeemedAt: new Date().toISOString()
+        id: uid('red'),
+        kidId: kid.id,
+        kidName: kid.name,
+        rewardId: reward.id,
+        rewardTitle: reward.title,
+        cost: Number(reward.cost),
+        redeemedAt: new Date().toISOString()
       };
       state.redemptions.unshift(redItem);
-      queuePendingRedemption(redItem);
-      saveAndSync();
+      saveLocalState(state);
+
+      const actionPayload = { action: 'addRedemption', item: redItem };
+      enqueuePendingAction(actionPayload);
+      updateOfflineBadge();
+
       launchConfetti();
       playRandomCelebrationSound(state.settings.soundEnabled, kid.gender);
       showToast(`🎁 ${kid.name} מימש/ה: ${reward.title}!`, 'success');
       renderKidView();
+
+      const res = await syncSendAction(state, actionPayload);
+      if (res && res.ok) {
+        removePendingAction(a => a.action === 'addRedemption' && a.item && a.item.id === redItem.id);
+      }
+      updateOfflineBadge();
     }
 
     function setLbFilter(f) {
@@ -462,7 +577,7 @@
     }
     function renderLeaderboard() { document.getElementById('leaderboardList').innerHTML = buildLeaderboardHtml(lbFilter); }
     function buildLeaderboardHtml(filter, limit = null) {
-      const rows = state.kids.map(k => ({ kid: k, score: getKidPoints(k.id, filter) })).sort((a, b) => b.score - a.score);
+      const rows = getActiveKids().map(k => ({ kid: k, score: getKidPoints(k.id, filter) })).sort((a, b) => b.score - a.score);
       const sliced = limit ? rows.slice(0, limit) : rows;
       const medals = ['🥇', '🥈', '🥉'];
       return sliced.length ? sliced.map((r, i) => `
@@ -475,8 +590,8 @@
       `).join('') : `<div class="empty-state">אין ילדים להצגה עדיין.</div>`;
     }
 
-    // INIT + Auto refresh every 60s
     updateSoundBtn();
+    updateOfflineBadge();
     document.getElementById('currentPeriodLabel').textContent = `שבוע שמתחיל ב-${getWeekStartKey()}`;
     renderHome();
     refreshFromCloud(true);

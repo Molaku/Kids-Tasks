@@ -1,81 +1,23 @@
 /**
- * קובץ הגדרות וקוד משותף בין ממשק הילדים (index.html) לממשק ההורים (parent.html)
+ * קובץ הגדרות וקוד משותף בין ממשק הילדים (index2.html) לממשק ההורים (parent2.html)
+ * גרסה 2: כולל אישור הורה, טווחי זמן למשימות, בחירת כמה ילדים למשימה אישית,
+ * סנכרון מבוסס פעולות (S1), תור Offline משופר (B1, B3) והתמודדות עם קבצי שמע חסרים (S4).
  */
 
-// 1. הדבק כאן את כתובת ה-Web App של Google Apps Script (מתוך Code.gs)
 const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbzXW2Dv9ksuKohsgUCCxZBjEtDF0SDVCvouLV9JbK5Xl1mMrpQev-TmqCb5ZkcKIsCs6w/exec';
 
-// 2. רשימות קבצי הצליל / ההקלטות בתיקיית sounds/ לפי מין (בן / בת)
-const SOUND_FILES_BOY = [
-  'sounds/boy_win1.mp3',
-  'sounds/boy_win2.mp3',
-  'sounds/boy_win3.mp3',
-  'sounds/boy_win4.mp3',
-  'sounds/boy_win5.mp3',
-  'sounds/boy_win6.mp3',
-  'sounds/boy_win7.mp3',
-  'sounds/boy_win8.mp3',
-  'sounds/boy_win9.mp3',
-  'sounds/boy_win10.mp3',
-  'sounds/boy_win11.mp3',
-  'sounds/boy_win12.mp3',
-  'sounds/boy_win13.mp3',
-  'sounds/boy_win14.mp3',
-  'sounds/boy_win15.mp3',
-  'sounds/boy_win16.mp3',
-  'sounds/boy_win17.mp3',
-  'sounds/boy_win18.mp3',
-  'sounds/boy_win19.mp3',
-  'sounds/boy_win20.mp3',
-  'sounds/boy_win21.mp3',
-  'sounds/boy_win22.mp3',
-  'sounds/boy_win23.mp3',
-  'sounds/boy_win24.mp3',
-  'sounds/boy_win25.mp3',
-  'sounds/boy_win26.mp3',
-  'sounds/boy_win27.mp3',
-  'sounds/boy_win28.mp3',
-  'sounds/boy_win29.mp3',
-  'sounds/boy_win30.mp3'
-];
+// ניתן להגדיר את מספר הקבצים שהועלו בפועל לתיקיית sounds/ כדי למנוע שגיאות 404 (S4)
+const SOUND_COUNT_BOY = 30;
+const SOUND_COUNT_GIRL = 30;
+const SOUND_FILES_BOY = Array.from({ length: SOUND_COUNT_BOY }, (_, i) => `sounds/boy_win${i + 1}.mp3`);
+const SOUND_FILES_GIRL = Array.from({ length: SOUND_COUNT_GIRL }, (_, i) => `sounds/girl_win${i + 1}.mp3`);
+const missingSoundFiles = new Set();
 
-const SOUND_FILES_GIRL = [
-  'sounds/girl_win1.mp3',
-  'sounds/girl_win2.mp3',
-  'sounds/girl_win3.mp3',
-  'sounds/girl_win4.mp3',
-  'sounds/girl_win5.mp3',
-  'sounds/girl_win6.mp3',
-  'sounds/girl_win7.mp3',
-  'sounds/girl_win8.mp3',
-  'sounds/girl_win9.mp3',
-  'sounds/girl_win10.mp3',
-  'sounds/girl_win11.mp3',
-  'sounds/girl_win12.mp3',
-  'sounds/girl_win13.mp3',
-  'sounds/girl_win14.mp3',
-  'sounds/girl_win15.mp3',
-  'sounds/girl_win16.mp3',
-  'sounds/girl_win17.mp3',
-  'sounds/girl_win18.mp3',
-  'sounds/girl_win19.mp3',
-  'sounds/girl_win20.mp3',
-  'sounds/girl_win21.mp3',
-  'sounds/girl_win22.mp3',
-  'sounds/girl_win23.mp3',
-  'sounds/girl_win24.mp3',
-  'sounds/girl_win25.mp3',
-  'sounds/girl_win26.mp3',
-  'sounds/girl_win27.mp3',
-  'sounds/girl_win28.mp3',
-  'sounds/girl_win29.mp3',
-  'sounds/girl_win30.mp3'
-];
+const STORAGE_KEY = 'kids_tasks_app_v2';
+const PENDING_KEY = 'kids_tasks_pending_v2';
 
-const STORAGE_KEY = 'kids_tasks_app_v1';
-const PENDING_KEY = 'kids_tasks_pending_v1';
+const HE_DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 
-// 3. משפטי עידוד נפרדים לבנים ולבנות
 const ENCOURAGING_PHRASES_BOY = [
   'כל הכבוד! עבודה מדהימה!',
   'וואו, אלוף אמיתי!',
@@ -130,6 +72,7 @@ function getPeriodKey(frequency, date = new Date()) {
 }
 
 function formatDateTime(isoString) {
+  if (!isoString) return '';
   return new Date(isoString).toLocaleString('he-IL', {
     day: '2-digit',
     month: '2-digit',
@@ -149,6 +92,62 @@ function escapeHtml(str) {
   }[m]));
 }
 
+// ---------- TIME RANGE HELPERS ----------
+function parseTimeToMinutes(timeStr) {
+  if (!timeStr || typeof timeStr !== 'string' || !timeStr.includes(':')) return null;
+  const [h, m] = timeStr.split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h * 60 + m;
+}
+
+function getTaskTimeStatus(task, now = new Date()) {
+  if (!task || !task.hasTimeRange) {
+    return { hasRange: false, state: 'anytime', label: '', urgencyMinutes: Infinity, isEndingSoon: false, isExpired: false };
+  }
+
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+  if (task.frequency === 'weekly') {
+    const startDay = task.startDay !== null && task.startDay !== undefined ? Number(task.startDay) : 0;
+    const endDay = task.endDay !== null && task.endDay !== undefined ? Number(task.endDay) : 6;
+    const startM = parseTimeToMinutes(task.startTime);
+    const endM = parseTimeToMinutes(task.endTime);
+    const sMin = startM !== null ? startDay * 1440 + startM : startDay * 1440;
+    const eMin = endM !== null ? endDay * 1440 + endM : endDay * 1440 + 1439;
+    const curMin = now.getDay() * 1440 + nowMinutes;
+    const label = `${HE_DAYS[startDay] || ''} ${task.startTime || '00:00'} – ${HE_DAYS[endDay] || ''} ${task.endTime || '23:59'}`;
+
+    if (curMin < sMin) {
+      return { hasRange: true, state: 'upcoming', label, urgencyMinutes: eMin - curMin, isEndingSoon: false, isExpired: false };
+    }
+    if (curMin > eMin) {
+      return { hasRange: true, state: 'expired', label, urgencyMinutes: Infinity, isEndingSoon: false, isExpired: true };
+    }
+    const remaining = eMin - curMin;
+    return { hasRange: true, state: 'active', label, urgencyMinutes: remaining, isEndingSoon: remaining <= 180, isExpired: false };
+  }
+
+  // Daily
+  const sMin = parseTimeToMinutes(task.startTime);
+  const eMin = parseTimeToMinutes(task.endTime);
+  const label = `${task.startTime || '00:00'} – ${task.endTime || '23:59'}`;
+  if (sMin !== null && nowMinutes < sMin) {
+    return { hasRange: true, state: 'upcoming', label, urgencyMinutes: (eMin !== null ? eMin : 1439) - nowMinutes, isEndingSoon: false, isExpired: false };
+  }
+  if (eMin !== null && nowMinutes > eMin) {
+    return { hasRange: true, state: 'expired', label, urgencyMinutes: Infinity, isEndingSoon: false, isExpired: true };
+  }
+  const remaining = (eMin !== null ? eMin : 1439) - nowMinutes;
+  return { hasRange: true, state: 'active', label, urgencyMinutes: remaining, isEndingSoon: remaining <= 60, isExpired: false };
+}
+
+function getTaskAssignedKidIds(task) {
+  if (!task || task.scope !== 'personal') return [];
+  if (Array.isArray(task.kidIds) && task.kidIds.length > 0) return task.kidIds;
+  if (task.kidId) return [task.kidId];
+  return [];
+}
+
 function getDefaultState() {
   return {
     settings: {
@@ -157,20 +156,14 @@ function getDefaultState() {
       soundEnabled: true
     },
     kids: [
-      { id: 'kid_1', name: 'נועה', gender: 'girl', avatar: '🦄', color: '#ec4899' },
-      { id: 'kid_2', name: 'אורי', gender: 'boy', avatar: '🦁', color: '#3b82f6' }
+      { id: 'kid_1', name: 'נועה', gender: 'girl', avatar: '🦄', color: '#ec4899', deleted: false },
+      { id: 'kid_2', name: 'אורי', gender: 'boy', avatar: '🦁', color: '#3b82f6', deleted: false }
     ],
     tasks: [
-      { id: 'task_1', title: 'צחצוח שיניים בוקר וערב', description: 'לצחצח טוב לפחות 2 דקות', points: 10, scope: 'shared', kidId: null, sharedMode: 'per_child', frequency: 'daily', recurrence: 'recurring' },
-      { id: 'task_2', title: 'סידור החדר', description: 'להרים משחקים ולסדר את המיטה', points: 15, scope: 'shared', kidId: null, sharedMode: 'per_child', frequency: 'daily', recurrence: 'recurring' },
-      { id: 'task_3', title: 'פינוי המדיח', description: 'הראשון שמפנה מקבל את כל הנקודות!', points: 25, scope: 'shared', kidId: null, sharedMode: 'first_come', frequency: 'daily', recurrence: 'recurring' },
-      { id: 'task_4', title: 'עזרה בהכנת סלט שבת', description: 'לעזור לחתוך ירקות ולערוך שולחן', points: 30, scope: 'shared', kidId: null, sharedMode: 'per_child', frequency: 'weekly', recurrence: 'recurring' },
-      { id: 'task_5', title: 'להציע את המיטה בבוקר', description: 'ליישר שמיכה וכרית אחרי שקמים', points: 10, scope: 'shared', kidId: null, sharedMode: 'per_child', frequency: 'daily', recurrence: 'recurring' },
-      { id: 'task_6', title: 'לסדר נעליים בכניסה', description: 'לשים את הנעליים במדף או בארון', points: 5, scope: 'shared', kidId: null, sharedMode: 'per_child', frequency: 'daily', recurrence: 'recurring' },
-      { id: 'task_7', title: 'להכין שיעורי בית', description: 'לסיים את כל המשימות לבית הספר', points: 20, scope: 'shared', kidId: null, sharedMode: 'per_child', frequency: 'daily', recurrence: 'recurring' },
-      { id: 'task_8', title: 'לקרוא ספר 15 דקות', description: 'קריאה שקטה לפני השינה', points: 15, scope: 'shared', kidId: null, sharedMode: 'per_child', frequency: 'daily', recurrence: 'recurring' },
-      { id: 'task_9', title: 'להוציא את הפח', description: 'הראשון שמוציא את שקית הזבל זוכה', points: 20, scope: 'shared', kidId: null, sharedMode: 'first_come', frequency: 'daily', recurrence: 'recurring' },
-      { id: 'task_10', title: 'לערוך שולחן לארוחת ערב', description: 'צלחות, כוסות, סכו״ם ומפיות', points: 15, scope: 'shared', kidId: null, sharedMode: 'first_come', frequency: 'daily', recurrence: 'recurring' }
+      { id: 'task_1', title: 'צחצוח שיניים בוקר וערב', description: 'לצחצח טוב לפחות 2 דקות', points: 10, scope: 'shared', kidId: null, kidIds: [], sharedMode: 'per_child', frequency: 'daily', recurrence: 'recurring', hasTimeRange: false, startDay: null, startTime: '', endDay: null, endTime: '' },
+      { id: 'task_2', title: 'סידור החדר', description: 'להרים משחקים ולסדר את המיטה', points: 15, scope: 'shared', kidId: null, kidIds: [], sharedMode: 'per_child', frequency: 'daily', recurrence: 'recurring', hasTimeRange: true, startDay: null, startTime: '16:00', endDay: null, endTime: '20:00' },
+      { id: 'task_3', title: 'פינוי המדיח', description: 'הראשון שמפנה מקבל את כל הנקודות!', points: 25, scope: 'shared', kidId: null, kidIds: [], sharedMode: 'first_come', frequency: 'daily', recurrence: 'recurring', hasTimeRange: false, startDay: null, startTime: '', endDay: null, endTime: '' },
+      { id: 'task_4', title: 'עזרה בהכנת סלט שבת', description: 'לעזור לחתוך ירקות ולערוך שולחן', points: 30, scope: 'shared', kidId: null, kidIds: [], sharedMode: 'per_child', frequency: 'weekly', recurrence: 'recurring', hasTimeRange: true, startDay: 5, startTime: '12:00', endDay: 5, endTime: '17:00' }
     ],
     rewards: [
       { id: 'rew_1', title: '30 דקות מסך', description: 'זמן מסך נוסף בתיאום עם ההורים', cost: 40, icon: '🎮' },
@@ -186,16 +179,41 @@ function normalizeState(parsed) {
   if (!parsed.settings) parsed.settings = { pin: '1234', sheetUrl: DEFAULT_SHEET_URL, soundEnabled: true };
   if (!parsed.settings.sheetUrl && DEFAULT_SHEET_URL) parsed.settings.sheetUrl = DEFAULT_SHEET_URL;
   if (typeof parsed.settings.soundEnabled !== 'boolean') parsed.settings.soundEnabled = true;
+
   if (!Array.isArray(parsed.kids)) parsed.kids = [];
-  parsed.kids = parsed.kids.map(k => ({ ...k, gender: k.gender === 'girl' ? 'girl' : 'boy' }));
+  parsed.kids = parsed.kids.map(k => ({
+    ...k,
+    gender: k.gender === 'girl' ? 'girl' : 'boy',
+    deleted: Boolean(k.deleted)
+  }));
+
   if (!Array.isArray(parsed.tasks)) parsed.tasks = [];
+  parsed.tasks = parsed.tasks.map(t => {
+    const kidIds = Array.isArray(t.kidIds)
+      ? t.kidIds.filter(Boolean)
+      : (t.kidId ? [t.kidId] : []);
+    return {
+      ...t,
+      kidId: kidIds[0] || t.kidId || null,
+      kidIds,
+      hasTimeRange: Boolean(t.hasTimeRange),
+      startDay: (t.startDay === null || t.startDay === undefined || t.startDay === '') ? null : Number(t.startDay),
+      endDay: (t.endDay === null || t.endDay === undefined || t.endDay === '') ? null : Number(t.endDay),
+      startTime: t.startTime || '',
+      endTime: t.endTime || ''
+    };
+  });
+
   if (!Array.isArray(parsed.rewards)) parsed.rewards = [];
   if (!Array.isArray(parsed.redemptions)) parsed.redemptions = [];
   if (!Array.isArray(parsed.logs)) parsed.logs = [];
+  parsed.logs = parsed.logs.map(l => ({
+    ...l,
+    status: l.status || 'approved'
+  }));
   return parsed;
 }
 
-// localStorage משמש כ-Cache מהיר וגיבוי במצב Offline עד שהנתונים נמשכים מ-Google Sheets
 function loadLocalState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -215,41 +233,39 @@ function saveLocalState(s) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
 }
 
-// ---------- OFFLINE PENDING QUEUE (LOGS & REDEMPTIONS) ----------
+// ---------- OFFLINE PENDING QUEUE (ACTION-BASED) ----------
 function loadPendingQueue() {
   try {
     const raw = localStorage.getItem(PENDING_KEY);
     if (raw) {
-      const p = JSON.parse(raw);
-      return {
-        logs: Array.isArray(p.logs) ? p.logs : [],
-        redemptions: Array.isArray(p.redemptions) ? p.redemptions : []
-      };
+      const q = JSON.parse(raw);
+      if (Array.isArray(q)) return q;
     }
   } catch (e) {
     console.warn('Failed to read pending queue:', e);
   }
-  return { logs: [], redemptions: [] };
+  return [];
 }
 
 function savePendingQueue(q) {
   localStorage.setItem(PENDING_KEY, JSON.stringify(q));
 }
 
-function queuePendingLog(logItem) {
-  const q = loadPendingQueue();
-  if (!q.logs.some(l => l.id === logItem.id)) {
-    q.logs.unshift(logItem);
-    savePendingQueue(q);
-  }
+function getPendingCount() {
+  return loadPendingQueue().length;
 }
 
-function queuePendingRedemption(redItem) {
+function enqueuePendingAction(actionPayload) {
   const q = loadPendingQueue();
-  if (!q.redemptions.some(r => r.id === redItem.id)) {
-    q.redemptions.unshift(redItem);
-    savePendingQueue(q);
-  }
+  const key = actionPayload.item && actionPayload.item.id ? `${actionPayload.action}:${actionPayload.item.id}` : null;
+  if (key && q.some(x => x.item && `${x.action}:${x.item.id}` === key)) return;
+  q.push(actionPayload);
+  savePendingQueue(q);
+}
+
+function removePendingAction(predicate) {
+  const q = loadPendingQueue().filter(item => !predicate(item));
+  savePendingQueue(q);
 }
 
 function clearPendingQueue() {
@@ -258,23 +274,29 @@ function clearPendingQueue() {
 
 function mergePendingIntoState(remoteState) {
   const q = loadPendingQueue();
+  if (q.length === 0) return { merged: remoteState, hadPending: false };
+
   let hadPending = false;
-
-  const logIds = new Set((remoteState.logs || []).map(l => l.id));
-  q.logs.forEach(item => {
-    if (!logIds.has(item.id)) {
-      remoteState.logs.unshift(item);
-      logIds.add(item.id);
+  q.forEach(act => {
+    if (act.action === 'addLog' && act.item) {
+      const logItem = act.item;
+      const alreadyExists = remoteState.logs.some(l => l.id === logItem.id);
+      if (alreadyExists) return;
+      if (act.isFirstCome) {
+        const conflict = remoteState.logs.some(l =>
+          l.taskId === logItem.taskId &&
+          l.periodKey === logItem.periodKey &&
+          l.status !== 'rejected'
+        );
+        if (conflict) return;
+      }
+      remoteState.logs.unshift(logItem);
       hadPending = true;
-    }
-  });
-
-  const redIds = new Set((remoteState.redemptions || []).map(r => r.id));
-  q.redemptions.forEach(item => {
-    if (!redIds.has(item.id)) {
-      remoteState.redemptions.unshift(item);
-      redIds.add(item.id);
-      hadPending = true;
+    } else if (act.action === 'addRedemption' && act.item) {
+      if (!remoteState.redemptions.some(r => r.id === act.item.id)) {
+        remoteState.redemptions.unshift(act.item);
+        hadPending = true;
+      }
     }
   });
 
@@ -285,16 +307,54 @@ function getEffectiveSheetUrl(s) {
   return (s && s.settings && s.settings.sheetUrl) ? s.settings.sheetUrl : DEFAULT_SHEET_URL;
 }
 
+async function syncSendAction(s, payload) {
+  const url = getEffectiveSheetUrl(s);
+  if (!url) return { ok: false, skipped: true };
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const text = await res.text();
+    return text ? JSON.parse(text) : { ok: false };
+  } catch (err) {
+    console.warn('Action sync failed:', err);
+    return { ok: false, error: String(err) };
+  }
+}
+
+async function flushPendingQueue(s) {
+  const q = loadPendingQueue();
+  if (q.length === 0) return { flushed: 0, remaining: 0 };
+  let flushed = 0;
+  const remaining = [];
+  for (const act of q) {
+    const res = await syncSendAction(s, act);
+    if (res && (res.ok || res.conflict)) {
+      flushed++;
+    } else {
+      remaining.push(act);
+    }
+  }
+  savePendingQueue(remaining);
+  return { flushed, remaining: remaining.length };
+}
+
 async function syncPushState(s) {
   const url = getEffectiveSheetUrl(s);
   if (!url) return { ok: false, skipped: true };
-  await fetch(url, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(s)
-  });
-  return { ok: true };
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(s)
+    });
+    const text = await res.text();
+    return text ? JSON.parse(text) : { ok: false };
+  } catch (err) {
+    return { ok: false, error: String(err) };
+  }
 }
 
 async function syncPullState(s) {
@@ -343,19 +403,23 @@ function playFallbackChime() {
 
 function playRandomCelebrationSound(soundEnabled, gender = 'boy') {
   if (!soundEnabled) return;
-  const list = gender === 'girl' ? SOUND_FILES_GIRL : SOUND_FILES_BOY;
+  const rawList = gender === 'girl' ? SOUND_FILES_GIRL : SOUND_FILES_BOY;
+  const list = rawList.filter(f => !missingSoundFiles.has(f));
   if (!list || list.length === 0) {
     playFallbackChime();
     return;
   }
   let idx = Math.floor(Math.random() * list.length);
-  if (idx === lastSoundFileIdx && list.length > 1) {
-    idx = (idx + 1) % list.length;
-  }
+  if (idx === lastSoundFileIdx && list.length > 1) idx = (idx + 1) % list.length;
   lastSoundFileIdx = idx;
 
-  const audio = new Audio(list[idx]);
+  const chosen = list[idx];
+  const audio = new Audio(chosen);
   audio.volume = 0.9;
+  audio.addEventListener('error', () => {
+    missingSoundFiles.add(chosen);
+    playFallbackChime();
+  });
   audio.play().catch(() => {
     playFallbackChime();
   });

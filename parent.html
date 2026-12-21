@@ -11,6 +11,7 @@
     :root {
       --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b;
       --primary: #3b82f6; --primary-dark: #2563eb; --success: #16a34a; --danger: #ef4444;
+      --warning: #f59e0b;
       --shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.08); --radius: 20px;
     }
     * { box-sizing: border-box; }
@@ -27,18 +28,25 @@
       font-size: 0.95rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 42px;
     }
     .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
     .btn-outline { background: #fff; color: #334155; border: 2px solid #cbd5e1; }
     .btn-danger { background: #fee2e2; color: #b91c1c; }
     .btn-ghost { background: #e2e8f0; color: #334155; }
     .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 0.88rem; }
     .tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
-    .tab-btn { padding: 11px 16px; border-radius: 12px; border: 2px solid #cbd5e1; background: #fff; font-family: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .tab-btn { padding: 11px 16px; border-radius: 12px; border: 2px solid #cbd5e1; background: #fff; font-family: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; position: relative; }
     .tab-btn.active { background: #0f172a; border-color: #0f172a; color: #fff; }
+    .tab-badge { display: inline-block; background: #ef4444; color: #fff; border-radius: 999px; font-size: 0.72rem; padding: 1px 7px; margin-right: 4px; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
     .field label { display: block; font-size: 0.86rem; font-weight: 700; margin-bottom: 5px; color: #334155; }
     .field input, .field select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 2px solid #cbd5e1; font-family: inherit; font-size: 0.96rem; }
+    .checkbox-grid { display: flex; gap: 10px; flex-wrap: wrap; padding: 8px 0; }
+    .checkbox-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px;
+      border-radius: 12px; border: 2px solid #cbd5e1; background: #f8fafc; cursor: pointer; font-weight: 700;
+    }
     .picker-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .emoji-opt { width: 42px; height: 42px; border-radius: 10px; border: 2px solid #e2e8f0; background: #fff; font-size: 22px; cursor: pointer; display: grid; place-items: center; }
     .emoji-opt.selected { border-color: var(--primary); background: #dbeafe; }
@@ -51,6 +59,10 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
     th, td { padding: 10px; text-align: right; border-bottom: 1px solid #e2e8f0; }
     th { background: #f1f5f9; }
+    .status-pill { font-size: 0.78rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+    .status-pending { background: #fef3c7; color: #92400e; }
+    .status-approved { background: #dcfce7; color: #166534; }
+    .status-rejected { background: #fee2e2; color: #991b1b; }
     .sync-status { font-size: 0.85rem; font-weight: 700; padding: 5px 12px; border-radius: 999px; background: #e2e8f0; color: #334155; }
     .sync-status.ok { background: #dcfce7; color: #166534; }
     .sync-status.err { background: #fee2e2; color: #b91c1c; }
@@ -70,14 +82,12 @@
     <div style="font-size:1.25rem; font-weight:800;">⚙️ כוכבי הבית — ממשק הורים</div>
     <div style="display:flex; gap:8px; align-items:center;">
       <span id="sheetSyncStatus" class="sync-status">לא מחובר</span>
-      <a class="btn btn-ghost btn-sm" href="index.html" style="text-decoration:none;">👦 לממשק הילדים</a>
+      <a class="btn btn-ghost btn-sm" href="index2.html" style="text-decoration:none;">👦 לממשק הילדים</a>
     </div>
   </header>
 
-  <!-- PIN GATE -->
   <div id="pinGate" class="pin-gate">
     <h2 style="margin:0;">🔒 כניסה להורים</h2>
-    <p style="color:var(--muted); margin:6px 0 0; font-size:0.9rem;">קוד ברירת מחדל: 1234</p>
     <div id="pinDisplay" class="pin-display"></div>
     <div id="pinError" style="color:var(--danger); font-weight:700; min-height:22px; margin-bottom:8px;"></div>
     <div class="keypad">
@@ -96,18 +106,27 @@
     </div>
   </div>
 
-  <!-- ADMIN CONTENT -->
   <main id="adminMain" class="container hidden">
     <div class="tabs">
-      <button class="tab-btn active" data-tab="kids" onclick="switchTab('kids')">👧 ילדים</button>
+      <button class="tab-btn active" data-tab="approvals" onclick="switchTab('approvals')">⏳ אישורים <span id="pendingBadge" class="tab-badge hidden">0</span></button>
+      <button class="tab-btn" data-tab="kids" onclick="switchTab('kids')">👧 ילדים</button>
       <button class="tab-btn" data-tab="tasks" onclick="switchTab('tasks')">✅ משימות</button>
       <button class="tab-btn" data-tab="rewards" onclick="switchTab('rewards')">🎁 חנות פרסים</button>
       <button class="tab-btn" data-tab="logs" onclick="switchTab('logs')">📜 היסטוריה ולוג</button>
       <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">☁️ הגדרות וגיבוי</button>
     </div>
 
-    <!-- KIDS -->
-    <div id="tab-kids" class="tab-panel active">
+    <div id="tab-approvals" class="tab-panel active">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+          <h3 class="section-title" style="margin:0;">⏳ משימות הממתינות לאישור</h3>
+          <button class="btn btn-outline btn-sm" onclick="pullCloud()">🔄 רענן מהענן</button>
+        </div>
+        <div id="adminPendingList" class="admin-list"></div>
+      </div>
+    </div>
+
+    <div id="tab-kids" class="tab-panel">
       <div class="card">
         <h3 class="section-title" id="kidFormTitle">➕ הוספת ילד/ה</h3>
         <form onsubmit="saveKid(event)">
@@ -131,7 +150,6 @@
       <div class="card"><h3 class="section-title">רשימת הילדים</h3><div id="adminKidsList" class="admin-list"></div></div>
     </div>
 
-    <!-- TASKS -->
     <div id="tab-tasks" class="tab-panel">
       <div class="card">
         <h3 class="section-title" id="taskFormTitle">➕ הוספת משימה</h3>
@@ -140,12 +158,77 @@
           <div class="form-grid">
             <div class="field"><label>שם המשימה</label><input type="text" id="taskTitleInput" required /></div>
             <div class="field"><label>ניקוד</label><input type="number" id="taskPointsInput" min="1" value="10" required /></div>
-            <div class="field"><label>שיוך</label><select id="taskScopeInput" onchange="toggleTaskScopeFields()"><option value="shared">משותפת</option><option value="personal">אישית</option></select></div>
-            <div class="field hidden" id="taskKidWrap"><label>ילד/ה</label><select id="taskKidInput"></select></div>
-            <div class="field" id="taskSharedModeWrap"><label>אופן ביצוע משותף</label><select id="taskSharedModeInput"><option value="per_child">בנפרד לכל ילד</option><option value="first_come">כל הקודם זוכה</option></select></div>
-            <div class="field"><label>תדירות</label><select id="taskFreqInput"><option value="daily">יומית</option><option value="weekly">שבועית</option></select></div>
-            <div class="field"><label>מחזוריות</label><select id="taskRecurrenceInput"><option value="recurring">חוזרת</option><option value="one_time">חד-פעמית</option></select></div>
+            <div class="field">
+              <label>שיוך</label>
+              <select id="taskScopeInput" onchange="toggleTaskScopeFields()">
+                <option value="shared">משותפת</option>
+                <option value="personal">אישית (בחירת ילד/ים)</option>
+              </select>
+            </div>
+            <div class="field" id="taskSharedModeWrap">
+              <label>אופן ביצוע משותף</label>
+              <select id="taskSharedModeInput">
+                <option value="per_child">בנפרד לכל ילד</option>
+                <option value="first_come">כל הקודם זוכה</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>תדירות</label>
+              <select id="taskFreqInput" onchange="toggleTimeRangeFields()">
+                <option value="daily">יומית</option>
+                <option value="weekly">שבועית</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>מחזוריות</label>
+              <select id="taskRecurrenceInput">
+                <option value="recurring">חוזרת</option>
+                <option value="one_time">חד-פעמית</option>
+              </select>
+            </div>
           </div>
+
+          <div class="field hidden" id="taskKidsWrap" style="margin-bottom:12px;">
+            <label>בחר ילדים למשימה האישית (ניתן לבחור יותר מאחד):</label>
+            <div id="taskKidsCheckboxes" class="checkbox-grid"></div>
+          </div>
+
+          <div class="field" style="margin-bottom:10px;">
+            <label class="checkbox-pill" style="display:inline-flex;">
+              <input type="checkbox" id="taskHasTimeRange" onchange="toggleTimeRangeFields()" />
+              הגדר טווח זמן למשימה
+            </label>
+          </div>
+
+          <div id="taskTimeRangeWrap" class="form-grid hidden">
+            <div class="field hidden" id="taskStartDayWrap">
+              <label>יום התחלה</label>
+              <select id="taskStartDayInput">
+                <option value="0">ראשון</option>
+                <option value="1">שני</option>
+                <option value="2">שלישי</option>
+                <option value="3">רביעי</option>
+                <option value="4">חמישי</option>
+                <option value="5">שישי</option>
+                <option value="6">שבת</option>
+              </select>
+            </div>
+            <div class="field"><label>שעת התחלה</label><input type="time" id="taskStartTimeInput" /></div>
+            <div class="field hidden" id="taskEndDayWrap">
+              <label>יום סיום</label>
+              <select id="taskEndDayInput">
+                <option value="0">ראשון</option>
+                <option value="1">שני</option>
+                <option value="2">שלישי</option>
+                <option value="3">רביעי</option>
+                <option value="4">חמישי</option>
+                <option value="5">שישי</option>
+                <option value="6">שבת</option>
+              </select>
+            </div>
+            <div class="field"><label>שעת סיום</label><input type="time" id="taskEndTimeInput" /></div>
+          </div>
+
           <div class="field" style="margin-bottom:14px;"><label>תיאור קצר</label><input type="text" id="taskDescInput" /></div>
           <button type="submit" class="btn btn-primary">שמור משימה</button>
           <button type="button" class="btn btn-ghost" onclick="resetTaskForm()">נקה</button>
@@ -154,7 +237,6 @@
       <div class="card"><h3 class="section-title">רשימת המשימות</h3><div id="adminTasksList" class="admin-list"></div></div>
     </div>
 
-    <!-- REWARDS -->
     <div id="tab-rewards" class="tab-panel">
       <div class="card">
         <h3 class="section-title" id="rewardFormTitle">➕ הוספת פרס חדש</h3>
@@ -165,7 +247,7 @@
             <div class="field"><label>מחיר (נקודות)</label><input type="number" id="rewardCostInput" min="1" value="50" required /></div>
             <div class="field"><label>אייקון נבחר</label><input type="text" id="rewardIconInput" value="🍦" readonly style="text-align:center; font-size:1.4rem;" /></div>
           </div>
-          <div class="field" style="margin-bottom:12px;"><label>בחר אימוג׳י (36 אפשרויות)</label><div id="rewardEmojiPicker" class="picker-row"></div></div>
+          <div class="field" style="margin-bottom:12px;"><label>בחר אימוג׳י</label><div id="rewardEmojiPicker" class="picker-row"></div></div>
           <div class="field" style="margin-bottom:14px;"><label>תיאור קצר</label><input type="text" id="rewardDescInput" /></div>
           <button type="submit" class="btn btn-primary">שמור פרס</button>
           <button type="button" class="btn btn-ghost" onclick="resetRewardForm()">נקה</button>
@@ -178,31 +260,28 @@
       </div>
     </div>
 
-    <!-- LOGS -->
     <div id="tab-logs" class="tab-panel">
       <div class="card">
         <h3 class="section-title">📜 היסטוריית ביצועים ולוג</h3>
-        <div class="table-wrap"><table><thead><tr><th>תאריך ושעה</th><th>ילד/ה</th><th>משימה</th><th>ניקוד</th><th>פעולה</th></tr></thead><tbody id="adminLogsBody"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>תאריך ושעה</th><th>ילד/ה</th><th>משימה</th><th>ניקוד</th><th>סטטוס</th><th>פעולה</th></tr></thead><tbody id="adminLogsBody"></tbody></table></div>
       </div>
     </div>
 
-    <!-- SETTINGS -->
     <div id="tab-settings" class="tab-panel">
       <div class="card">
         <h3 class="section-title">☁️ סנכרון מול Google Sheets</h3>
-        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">החיבור מוגדר קבוע בקובץ <code>shared.js</code>. כאן ניתן לסנכרן ידנית בכל רגע:</p>
+        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">החיבור מוגדר קבוע בקובץ <code>shared2.js</code>. כאן ניתן לסנכרן ידנית בכל רגע:</p>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <button class="btn btn-outline" onclick="pullCloud()">⬇️ משוך מהגיליון</button>
-          <button class="btn btn-outline" onclick="pushCloud()">⬆️ דחוף לגיליון</button>
+          <button class="btn btn-outline" onclick="pushCloud()">⬆️ דחוף הכל לגיליון</button>
         </div>
       </div>
       <div class="card">
         <h3 class="section-title">🔊 בדיקת והשמעת קובץ צליל (MP3 / WAV)</h3>
-        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">בחר קובץ מהמחשב/טלפון כדי להשמיע ולבדוק אותו לפני ההעלאה לתיקיית <code>sounds/</code>:</p>
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
           <input type="file" id="soundTestFileInput" accept=".mp3,.wav,audio/*" onchange="previewSoundFile(event)" />
           <button type="button" class="btn btn-primary btn-sm" onclick="playPreviewAudio()">▶️ השמע קובץ נבחר</button>
-          <button type="button" class="btn btn-outline btn-sm" onclick="playRandomCelebrationSound(true)">🎲 השמע צליל אקראי מהאפליקציה</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="playRandomCelebrationSound(true)">🎲 השמע צליל אקראי</button>
         </div>
         <audio id="soundPreviewPlayer" controls style="width:100%; margin-top:12px; display:none;"></audio>
       </div>
@@ -224,9 +303,9 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="shared.js"></script>
+  <script src="shared2.js"></script>
   <script>
-    const EMOJIS = ['🦁', '🦄', '🐼', '🦊', '🐯', '🐸', '🦋', '🚀', '🌟', '⚽', '🎨', '🦖'];
+    const EMOJIS = ['🦁', '🦄', '🐼', '🦊', '🐯', '🐸', '🐺', '🚀', '🌟', '⚽', '🎨', '🦖'];
     const REWARD_EMOJIS = [
       '🍦', '🎮', '🎬', '🍕', '🍔', '🍟', '🍿', '🍫', '🍬',
       '🍩', '🧁', '🍪', '🎁', '🧸', '🎨', '📚', '🎧', '⚽',
@@ -238,6 +317,7 @@
     let state = loadLocalState();
     let selectedEmoji = EMOJIS[0];
     let selectedColor = COLORS[0];
+    let selectedTaskKidIds = new Set();
     let pinBuffer = '';
     let toastTimer = null;
 
@@ -255,31 +335,34 @@
       el.className = `sync-status ${cls}`;
     }
 
-    function saveAndSync() {
+    function getActiveKids() {
+      return state.kids.filter(k => !k.deleted);
+    }
+
+    async function sendActionAndFeedback(payload) {
       saveLocalState(state);
-      if (getEffectiveSheetUrl(state)) {
-        updateSyncBadge('מסנכרן...', '');
-        syncPushState(state)
-          .then(() => updateSyncBadge('סונכרן ✓', 'ok'))
-          .catch(() => updateSyncBadge('שגיאת סנכרון', 'err'));
-      }
+      if (!getEffectiveSheetUrl(state)) return;
+      updateSyncBadge('מסנכרן...', '');
+      const res = await syncSendAction(state, payload);
+      if (res && res.ok) updateSyncBadge('סונכרן ✓', 'ok');
+      else updateSyncBadge('שגיאת סנכרון', 'err');
     }
 
     async function pushCloud() {
       if (!getEffectiveSheetUrl(state)) return showToast('הזן כתובת Web App תחילה');
-      try {
-        updateSyncBadge('דוחף...', '');
-        await syncPushState(state);
+      updateSyncBadge('דוחף...', '');
+      const res = await syncPushState(state);
+      if (res && res.ok) {
         updateSyncBadge('סונכרן ✓', 'ok');
         showToast('נשמר ב-Google Sheets ✓', 'success');
-      } catch {
+      } else {
         updateSyncBadge('שגיאה', 'err');
         showToast('שגיאה בשליחה');
       }
     }
 
     async function pullCloud(silent = false) {
-      if (!getEffectiveSheetUrl(state)) { if (!silent) showToast('הזן כתובת Web App תחילה'); return; }
+      if (!getEffectiveSheetUrl(state)) { if (!silent) showToast('אין כתובת Web App'); return; }
       try {
         updateSyncBadge('טוען...', '');
         const remote = await syncPullState(state);
@@ -298,13 +381,6 @@
       }
     }
 
-    function saveSheetUrl() {
-      state.settings.sheetUrl = document.getElementById('sheetUrlInput').value.trim();
-      saveLocalState(state);
-      if (state.settings.sheetUrl) pushCloud();
-      else updateSyncBadge('לא מחובר', '');
-    }
-
     let previewObjectUrl = null;
     function previewSoundFile(e) {
       const file = e.target.files[0];
@@ -317,7 +393,6 @@
       player.play().catch(() => {});
       showToast(`נטען: ${file.name}`);
     }
-
     function playPreviewAudio() {
       const player = document.getElementById('soundPreviewPlayer');
       if (!player.src) return showToast('בחר קובץ MP3 או WAV תחילה');
@@ -325,13 +400,13 @@
       player.play().catch(() => showToast('לא ניתן להשמיע את הקובץ'));
     }
 
-    // PIN
     function pressPin(d) { if (pinBuffer.length < 6) { pinBuffer += d; document.getElementById('pinDisplay').textContent = '•'.repeat(pinBuffer.length); } }
     function clearPin() { pinBuffer = pinBuffer.slice(0, -1); document.getElementById('pinDisplay').textContent = '•'.repeat(pinBuffer.length); }
     function submitPin() {
       if (pinBuffer === state.settings.pin) {
         document.getElementById('pinGate').classList.add('hidden');
         document.getElementById('adminMain').classList.remove('hidden');
+        pullCloud(true);
         renderAll();
       } else {
         document.getElementById('pinError').textContent = 'קוד שגוי';
@@ -347,30 +422,76 @@
     }
 
     function getKidPoints(kidId) {
-      return state.logs.filter(l => l.kidId === kidId).reduce((s, l) => s + Number(l.points || 0), 0);
+      return state.logs
+        .filter(l => l.kidId === kidId && l.status === 'approved')
+        .reduce((s, l) => s + Number(l.points || 0), 0);
+    }
+
+    function toggleTaskKidSelection(kidId) {
+      if (selectedTaskKidIds.has(kidId)) selectedTaskKidIds.delete(kidId);
+      else selectedTaskKidIds.add(kidId);
     }
 
     function renderAll() {
+      const activeKids = getActiveKids();
+      const pendingLogs = state.logs.filter(l => l.status === 'pending');
+
+      const badge = document.getElementById('pendingBadge');
+      badge.textContent = pendingLogs.length;
+      badge.classList.toggle('hidden', pendingLogs.length === 0);
+
+      document.getElementById('adminPendingList').innerHTML = pendingLogs.length ? pendingLogs.map(l => `
+        <div class="admin-item" style="border-color:#fcd34d; background:#fffbeb;">
+          <div>
+            <strong>${escapeHtml(l.kidName)}</strong> — ${escapeHtml(l.taskTitle)}
+            <span style="color:#b45309; font-weight:700;">(⭐ +${l.points})</span>
+            <div style="color:var(--muted); font-size:0.82rem;">סומן ב: ${formatDateTime(l.completedAt)}</div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-success btn-sm" onclick="approveLog('${l.id}')">✓ אשר ותן ניקוד</button>
+            <button class="btn btn-danger btn-sm" onclick="rejectLog('${l.id}')">✕ דחה (החזר לילד)</button>
+          </div>
+        </div>
+      `).join('') : `<div style="color:var(--muted); text-align:center; padding:18px;">אין משימות הממתינות לאישור כרגע 🎉</div>`;
+
       document.getElementById('emojiPicker').innerHTML = EMOJIS.map(e => `<button type="button" class="emoji-opt ${e === selectedEmoji ? 'selected' : ''}" onclick="selectedEmoji='${e}';renderAll()">${e}</button>`).join('');
       document.getElementById('colorPicker').innerHTML = COLORS.map(c => `<button type="button" class="color-opt ${c === selectedColor ? 'selected' : ''}" style="background:${c};" onclick="selectedColor='${c}';renderAll()"></button>`).join('');
       const rewIcon = document.getElementById('rewardIconInput').value || '🍦';
       document.getElementById('rewardEmojiPicker').innerHTML = REWARD_EMOJIS.map(e => `<button type="button" class="emoji-opt ${e === rewIcon ? 'selected' : ''}" onclick="document.getElementById('rewardIconInput').value='${e}';renderAll()">${e}</button>`).join('');
 
-      document.getElementById('taskKidInput').innerHTML = state.kids.map(k => `<option value="${k.id}">${escapeHtml(k.avatar + ' ' + k.name)}</option>`).join('');
+      document.getElementById('taskKidsCheckboxes').innerHTML = activeKids.map(k => `
+        <label class="checkbox-pill">
+          <input type="checkbox" ${selectedTaskKidIds.has(k.id) ? 'checked' : ''} onchange="toggleTaskKidSelection('${k.id}')" />
+          ${escapeHtml(k.avatar + ' ' + k.name)}
+        </label>
+      `).join('');
 
-      document.getElementById('adminKidsList').innerHTML = state.kids.map(k => `
+      document.getElementById('adminKidsList').innerHTML = activeKids.map(k => `
         <div class="admin-item">
-          <div style="display:flex; align-items:center; gap:10px;"><div class="lb-avatar" style="background:${k.color};">${k.avatar}</div><div><strong>${escapeHtml(k.name)}</strong> <span style="color:var(--muted); font-size:0.84rem;">(${k.gender === 'girl' ? 'בת' : 'בן'})</span><div style="color:var(--muted); font-size:0.84rem;">סה״כ נקודות: ${getKidPoints(k.id)}</div></div></div>
+          <div style="display:flex; align-items:center; gap:10px;"><div class="lb-avatar" style="background:${k.color};">${k.avatar}</div><div><strong>${escapeHtml(k.name)}</strong> <span style="color:var(--muted); font-size:0.84rem;">(${k.gender === 'girl' ? 'בת' : 'בן'})</span><div style="color:var(--muted); font-size:0.84rem;">סה״כ נקודות מאושרות: ${getKidPoints(k.id)}</div></div></div>
           <div><button class="btn btn-outline btn-sm" onclick="editKid('${k.id}')">✏️ עריכה</button> <button class="btn btn-danger btn-sm" onclick="deleteKid('${k.id}')">🗑️ מחיקה</button></div>
         </div>
       `).join('');
 
-      document.getElementById('adminTasksList').innerHTML = state.tasks.map(t => `
-        <div class="admin-item">
-          <div><strong>${escapeHtml(t.title)}</strong> <span style="color:#b45309;">(⭐ ${t.points})</span><div style="color:var(--muted); font-size:0.84rem;">${t.scope === 'personal' ? 'אישית' : (t.sharedMode === 'first_come' ? 'משותפת - כל הקודם זוכה' : 'משותפת - לכל ילד')} • ${t.frequency === 'weekly' ? 'שבועית' : 'יומית'}</div></div>
-          <div><button class="btn btn-outline btn-sm" onclick="editTask('${t.id}')">✏️ עריכה</button> <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">🗑️ מחיקה</button></div>
-        </div>
-      `).join('');
+      document.getElementById('adminTasksList').innerHTML = state.tasks.map(t => {
+        const tStatus = getTaskTimeStatus(t);
+        let scopeTxt = '';
+        if (t.scope === 'personal') {
+          const names = getTaskAssignedKidIds(t)
+            .map(id => (state.kids.find(k => k.id === id) || {}).name || id)
+            .join(', ');
+          scopeTxt = `אישית (${names || 'ללא ילדים'})`;
+        } else {
+          scopeTxt = t.sharedMode === 'first_come' ? 'משותפת - כל הקודם זוכה' : 'משותפת - לכל ילד';
+        }
+        const timeTxt = tStatus.hasRange ? ` • ⏰ ${tStatus.label}` : '';
+        return `
+          <div class="admin-item">
+            <div><strong>${escapeHtml(t.title)}</strong> <span style="color:#b45309;">(⭐ ${t.points})</span><div style="color:var(--muted); font-size:0.84rem;">${escapeHtml(scopeTxt)} • ${t.frequency === 'weekly' ? 'שבועית' : 'יומית'}${escapeHtml(timeTxt)}</div></div>
+            <div><button class="btn btn-outline btn-sm" onclick="editTask('${t.id}')">✏️ עריכה</button> <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">🗑️ מחיקה</button></div>
+          </div>
+        `;
+      }).join('');
 
       document.getElementById('adminRewardsList').innerHTML = state.rewards.map(r => `
         <div class="admin-item">
@@ -383,19 +504,54 @@
         <tr><td>${formatDateTime(r.redeemedAt)}</td><td><strong>${escapeHtml(r.kidName)}</strong></td><td>${escapeHtml(r.rewardTitle)}</td><td>-${r.cost}</td><td><button class="btn btn-danger btn-sm" onclick="undoRedemption('${r.id}')">↩️ בטל</button></td></tr>
       `).join('') : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">אין מימושים עדיין</td></tr>`;
 
+      const statusLabel = { pending: 'ממתין', approved: 'אושר', rejected: 'נדחה' };
       document.getElementById('adminLogsBody').innerHTML = state.logs.length ? state.logs.map(l => `
-        <tr><td>${formatDateTime(l.completedAt)}</td><td><strong>${escapeHtml(l.kidName)}</strong></td><td>${escapeHtml(l.taskTitle)}</td><td>+${l.points}</td><td><button class="btn btn-danger btn-sm" onclick="undoLog('${l.id}')">↩️ בטל</button></td></tr>
-      `).join('') : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">אין ביצועים עדיין</td></tr>`;
+        <tr>
+          <td>${formatDateTime(l.completedAt)}</td>
+          <td><strong>${escapeHtml(l.kidName)}</strong></td>
+          <td>${escapeHtml(l.taskTitle)}</td>
+          <td>+${l.points}</td>
+          <td><span class="status-pill status-${l.status}">${statusLabel[l.status] || l.status}</span></td>
+          <td><button class="btn btn-danger btn-sm" onclick="undoLog('${l.id}')">↩️ בטל/מחק</button></td>
+        </tr>
+      `).join('') : `<tr><td colspan="6" style="text-align:center; color:var(--muted);">אין ביצועים עדיין</td></tr>`;
     }
 
-    function saveKid(e) {
+    async function approveLog(id) {
+      const log = state.logs.find(l => l.id === id);
+      if (!log) return;
+      log.status = 'approved';
+      log.approvedAt = new Date().toISOString();
+      await sendActionAndFeedback({ action: 'updateLogStatus', id, status: 'approved' });
+      renderAll();
+      showToast('אושר! הניקוד נוסף לילד ✓', 'success');
+    }
+
+    async function rejectLog(id) {
+      const log = state.logs.find(l => l.id === id);
+      if (!log) return;
+      log.status = 'rejected';
+      log.approvedAt = null;
+      await sendActionAndFeedback({ action: 'updateLogStatus', id, status: 'rejected' });
+      renderAll();
+      showToast('נדחה — המשימה חזרה לילד');
+    }
+
+    async function saveKid(e) {
       e.preventDefault();
       const id = document.getElementById('editKidId').value;
       const name = document.getElementById('kidNameInput').value.trim();
       const gender = document.getElementById('kidGenderInput').value === 'girl' ? 'girl' : 'boy';
-      if (id) { const k = state.kids.find(x => x.id === id); if (k) { k.name = name; k.gender = gender; k.avatar = selectedEmoji; k.color = selectedColor; } }
-      else state.kids.push({ id: uid('kid'), name, gender, avatar: selectedEmoji, color: selectedColor });
-      saveAndSync(); resetKidForm(); renderAll(); showToast('נשמר ✓', 'success');
+      let kidObj;
+      if (id) {
+        kidObj = state.kids.find(x => x.id === id);
+        if (kidObj) { kidObj.name = name; kidObj.gender = gender; kidObj.avatar = selectedEmoji; kidObj.color = selectedColor; }
+      } else {
+        kidObj = { id: uid('kid'), name, gender, avatar: selectedEmoji, color: selectedColor, deleted: false };
+        state.kids.push(kidObj);
+      }
+      await sendActionAndFeedback({ action: 'upsertKid', item: kidObj });
+      resetKidForm(); renderAll(); showToast('נשמר ✓', 'success');
     }
     function editKid(id) {
       const k = state.kids.find(x => x.id === id); if (!k) return;
@@ -403,44 +559,122 @@
       document.getElementById('kidGenderInput').value = k.gender === 'girl' ? 'girl' : 'boy';
       selectedEmoji = k.avatar; selectedColor = k.color; renderAll();
     }
-    function deleteKid(id) { if (!confirm('למחוק ילד/ה?')) return; state.kids = state.kids.filter(k => k.id !== id); saveAndSync(); renderAll(); }
+    async function deleteKid(id) {
+      if (!confirm('להסיר ילד/ה מהרשימה? (ההיסטוריה שלו תישמר בגוגל שיטס)')) return;
+      const kid = state.kids.find(k => k.id === id);
+      if (kid) kid.deleted = true;
+      await sendActionAndFeedback({ action: 'deleteKid', id });
+      renderAll();
+      showToast('הוסר מהרשימה (ההיסטוריה נשמרה)');
+    }
     function resetKidForm() { document.getElementById('editKidId').value = ''; document.getElementById('kidNameInput').value = ''; document.getElementById('kidGenderInput').value = 'boy'; }
 
     function toggleTaskScopeFields() {
       const s = document.getElementById('taskScopeInput').value;
-      document.getElementById('taskKidWrap').classList.toggle('hidden', s !== 'personal');
+      document.getElementById('taskKidsWrap').classList.toggle('hidden', s !== 'personal');
       document.getElementById('taskSharedModeWrap').classList.toggle('hidden', s !== 'shared');
     }
-    function saveTask(e) {
+
+    function toggleTimeRangeFields() {
+      const enabled = document.getElementById('taskHasTimeRange').checked;
+      const isWeekly = document.getElementById('taskFreqInput').value === 'weekly';
+      document.getElementById('taskTimeRangeWrap').classList.toggle('hidden', !enabled);
+      document.getElementById('taskStartDayWrap').classList.toggle('hidden', !(enabled && isWeekly));
+      document.getElementById('taskEndDayWrap').classList.toggle('hidden', !(enabled && isWeekly));
+    }
+
+    async function saveTask(e) {
       e.preventDefault();
       const id = document.getElementById('editTaskId').value;
       const scope = document.getElementById('taskScopeInput').value;
+      const kidIds = scope === 'personal' ? Array.from(selectedTaskKidIds) : [];
+      if (scope === 'personal' && kidIds.length === 0) {
+        showToast('בחר לפחות ילד אחד למשימה אישית');
+        return;
+      }
+      const hasTimeRange = document.getElementById('taskHasTimeRange').checked;
+      const frequency = document.getElementById('taskFreqInput').value;
+
       const p = {
         title: document.getElementById('taskTitleInput').value.trim(),
         description: document.getElementById('taskDescInput').value.trim(),
         points: Number(document.getElementById('taskPointsInput').value) || 10,
-        scope, kidId: scope === 'personal' ? document.getElementById('taskKidInput').value : null,
+        scope,
+        kidId: kidIds[0] || null,
+        kidIds,
         sharedMode: scope === 'shared' ? document.getElementById('taskSharedModeInput').value : null,
-        frequency: document.getElementById('taskFreqInput').value,
-        recurrence: document.getElementById('taskRecurrenceInput').value
+        frequency,
+        recurrence: document.getElementById('taskRecurrenceInput').value,
+        hasTimeRange,
+        startDay: (hasTimeRange && frequency === 'weekly') ? Number(document.getElementById('taskStartDayInput').value) : null,
+        endDay: (hasTimeRange && frequency === 'weekly') ? Number(document.getElementById('taskEndDayInput').value) : null,
+        startTime: hasTimeRange ? (document.getElementById('taskStartTimeInput').value || '') : '',
+        endTime: hasTimeRange ? (document.getElementById('taskEndTimeInput').value || '') : ''
       };
-      if (id) { const idx = state.tasks.findIndex(t => t.id === id); if (idx !== -1) state.tasks[idx] = { ...state.tasks[idx], ...p }; }
-      else state.tasks.push({ id: uid('task'), ...p });
-      saveAndSync(); resetTaskForm(); renderAll(); showToast('המשימה נשמרה ✓', 'success');
+
+      let taskObj;
+      if (id) {
+        const idx = state.tasks.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          state.tasks[idx] = { ...state.tasks[idx], ...p };
+          taskObj = state.tasks[idx];
+        }
+      } else {
+        taskObj = { id: uid('task'), ...p };
+        state.tasks.push(taskObj);
+      }
+      await sendActionAndFeedback({ action: 'upsertTask', item: taskObj });
+      resetTaskForm(); renderAll(); showToast('המשימה נשמרה ✓', 'success');
     }
+
     function editTask(id) {
       const t = state.tasks.find(x => x.id === id); if (!t) return;
-      document.getElementById('editTaskId').value = t.id; document.getElementById('taskTitleInput').value = t.title;
-      document.getElementById('taskDescInput').value = t.description || ''; document.getElementById('taskPointsInput').value = t.points;
-      document.getElementById('taskScopeInput').value = t.scope; toggleTaskScopeFields();
-      if (t.kidId) document.getElementById('taskKidInput').value = t.kidId;
+      document.getElementById('editTaskId').value = t.id;
+      document.getElementById('taskTitleInput').value = t.title;
+      document.getElementById('taskDescInput').value = t.description || '';
+      document.getElementById('taskPointsInput').value = t.points;
+      document.getElementById('taskScopeInput').value = t.scope;
+      selectedTaskKidIds = new Set(getTaskAssignedKidIds(t));
       if (t.sharedMode) document.getElementById('taskSharedModeInput').value = t.sharedMode;
-      document.getElementById('taskFreqInput').value = t.frequency; document.getElementById('taskRecurrenceInput').value = t.recurrence;
+      document.getElementById('taskFreqInput').value = t.frequency;
+      document.getElementById('taskRecurrenceInput').value = t.recurrence;
+      document.getElementById('taskHasTimeRange').checked = Boolean(t.hasTimeRange);
+      document.getElementById('taskStartDayInput').value = t.startDay !== null && t.startDay !== undefined ? String(t.startDay) : '0';
+      document.getElementById('taskEndDayInput').value = t.endDay !== null && t.endDay !== undefined ? String(t.endDay) : '6';
+      document.getElementById('taskStartTimeInput').value = t.startTime || '';
+      document.getElementById('taskEndTimeInput').value = t.endTime || '';
+      toggleTaskScopeFields();
+      toggleTimeRangeFields();
+      renderAll();
     }
-    function deleteTask(id) { if (!confirm('למחוק משימה?')) return; state.tasks = state.tasks.filter(t => t.id !== id); saveAndSync(); renderAll(); }
-    function resetTaskForm() { document.getElementById('editTaskId').value = ''; document.getElementById('taskTitleInput').value = ''; document.getElementById('taskDescInput').value = ''; document.getElementById('taskPointsInput').value = 10; }
 
-    function saveReward(e) {
+    async function deleteTask(id) {
+      if (!confirm('למחוק משימה?')) return;
+      state.tasks = state.tasks.filter(t => t.id !== id);
+      await sendActionAndFeedback({ action: 'deleteTask', id });
+      renderAll();
+    }
+
+    function resetTaskForm() {
+      document.getElementById('editTaskId').value = '';
+      document.getElementById('taskTitleInput').value = '';
+      document.getElementById('taskDescInput').value = '';
+      document.getElementById('taskPointsInput').value = 10;
+      document.getElementById('taskScopeInput').value = 'shared';
+      document.getElementById('taskSharedModeInput').value = 'per_child';
+      document.getElementById('taskFreqInput').value = 'daily';
+      document.getElementById('taskRecurrenceInput').value = 'recurring';
+      document.getElementById('taskHasTimeRange').checked = false;
+      document.getElementById('taskStartDayInput').value = '0';
+      document.getElementById('taskEndDayInput').value = '6';
+      document.getElementById('taskStartTimeInput').value = '';
+      document.getElementById('taskEndTimeInput').value = '';
+      selectedTaskKidIds = new Set();
+      toggleTaskScopeFields();
+      toggleTimeRangeFields();
+    }
+
+    async function saveReward(e) {
       e.preventDefault();
       const id = document.getElementById('editRewardId').value;
       const p = {
@@ -449,9 +683,16 @@
         cost: Number(document.getElementById('rewardCostInput').value) || 50,
         icon: document.getElementById('rewardIconInput').value || '🎁'
       };
-      if (id) { const idx = state.rewards.findIndex(r => r.id === id); if (idx !== -1) state.rewards[idx] = { ...state.rewards[idx], ...p }; }
-      else state.rewards.push({ id: uid('rew'), ...p });
-      saveAndSync(); resetRewardForm(); renderAll(); showToast('הפרס נשמר ✓', 'success');
+      let rewObj;
+      if (id) {
+        const idx = state.rewards.findIndex(r => r.id === id);
+        if (idx !== -1) { state.rewards[idx] = { ...state.rewards[idx], ...p }; rewObj = state.rewards[idx]; }
+      } else {
+        rewObj = { id: uid('rew'), ...p };
+        state.rewards.push(rewObj);
+      }
+      await sendActionAndFeedback({ action: 'upsertReward', item: rewObj });
+      resetRewardForm(); renderAll(); showToast('הפרס נשמר ✓', 'success');
     }
     function editReward(id) {
       const r = state.rewards.find(x => x.id === id); if (!r) return;
@@ -459,12 +700,33 @@
       document.getElementById('rewardDescInput').value = r.description || ''; document.getElementById('rewardCostInput').value = r.cost;
       document.getElementById('rewardIconInput').value = r.icon || '🎁'; renderAll();
     }
-    function deleteReward(id) { if (!confirm('למחוק פרס?')) return; state.rewards = state.rewards.filter(r => r.id !== id); saveAndSync(); renderAll(); }
+    async function deleteReward(id) {
+      if (!confirm('למחוק פרס?')) return;
+      state.rewards = state.rewards.filter(r => r.id !== id);
+      await sendActionAndFeedback({ action: 'deleteReward', id });
+      renderAll();
+    }
     function resetRewardForm() { document.getElementById('editRewardId').value = ''; document.getElementById('rewardTitleInput').value = ''; document.getElementById('rewardDescInput').value = ''; document.getElementById('rewardCostInput').value = 50; document.getElementById('rewardIconInput').value = '🍦'; renderAll(); }
 
-    function undoLog(id) { if (!confirm('לבטל סימון ולהחזיר נקודות?')) return; state.logs = state.logs.filter(l => l.id !== id); saveAndSync(); renderAll(); }
-    function undoRedemption(id) { if (!confirm('לבטל מימוש ולהחזיר נקודות?')) return; state.redemptions = state.redemptions.filter(r => r.id !== id); saveAndSync(); renderAll(); }
-    function changePin(e) { e.preventDefault(); state.settings.pin = document.getElementById('newPinInput').value.trim(); saveAndSync(); document.getElementById('newPinInput').value = ''; showToast('קוד PIN עודכן ✓', 'success'); }
+    async function undoLog(id) {
+      if (!confirm('למחוק רשומה זו?')) return;
+      state.logs = state.logs.filter(l => l.id !== id);
+      await sendActionAndFeedback({ action: 'deleteLog', id });
+      renderAll();
+    }
+    async function undoRedemption(id) {
+      if (!confirm('לבטל מימוש ולהחזיר נקודות?')) return;
+      state.redemptions = state.redemptions.filter(r => r.id !== id);
+      await sendActionAndFeedback({ action: 'deleteRedemption', id });
+      renderAll();
+    }
+    async function changePin(e) {
+      e.preventDefault();
+      state.settings.pin = document.getElementById('newPinInput').value.trim();
+      await sendActionAndFeedback({ action: 'updateSettings', settings: { pin: state.settings.pin } });
+      document.getElementById('newPinInput').value = '';
+      showToast('קוד PIN עודכן ✓', 'success');
+    }
     function exportData() {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
@@ -473,13 +735,20 @@
     function importData(e) {
       const f = e.target.files[0]; if (!f) return;
       const r = new FileReader();
-      r.onload = () => { try { state = normalizeState(JSON.parse(r.result)); saveAndSync(); renderAll(); showToast('שוחזר ✓', 'success'); } catch { showToast('קובץ לא תקין'); } };
+      r.onload = () => { try { state = normalizeState(JSON.parse(r.result)); saveLocalState(state); pushCloud(); renderAll(); showToast('שוחזר ✓', 'success'); } catch { showToast('קובץ לא תקין'); } };
       r.readAsText(f);
     }
-    function resetAll() { if (!confirm('לאפס הכל?')) return; state = getDefaultState(); saveAndSync(); renderAll(); }
+    function resetAll() {
+      if (!confirm('לאפס הכל?')) return;
+      state = getDefaultState();
+      saveLocalState(state);
+      pushCloud();
+      renderAll();
+      showToast('אופס לברירת מחדל');
+    }
 
-    // INIT
-    if (getEffectiveSheetUrl(state)) { updateSyncBadge('מחובר', 'ok'); pullCloud(true); }
+    toggleTaskScopeFields();
+    toggleTimeRangeFields();
   </script>
 </body>
 </html>
