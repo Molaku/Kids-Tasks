@@ -213,7 +213,10 @@
                 <option value="6">שבת</option>
               </select>
             </div>
-            <div class="field"><label>שעת התחלה (HH:MM)</label><input type="time" id="taskStartTimeInput" step="60" /></div>
+            <div class="field">
+              <label>שעת התחלה (HH:MM)</label>
+              <input type="text" id="taskStartTimeInput" inputmode="numeric" placeholder="06:00" maxlength="5" pattern="^([01]\d|2[0-3]):[0-5]\d$" />
+            </div>
             <div class="field hidden" id="taskEndDayWrap">
               <label>יום סיום</label>
               <select id="taskEndDayInput">
@@ -226,8 +229,12 @@
                 <option value="6">שבת</option>
               </select>
             </div>
-            <div class="field"><label>שעת סיום (HH:MM)</label><input type="time" id="taskEndTimeInput" step="60" /></div>
+            <div class="field">
+              <label>שעת סיום (HH:MM)</label>
+              <input type="text" id="taskEndTimeInput" inputmode="numeric" placeholder="23:59" maxlength="5" pattern="^([01]\d|2[0-3]):[0-5]\d$" />
+            </div>
           </div>
+
 
           <div class="field" style="margin-bottom:14px;"><label>תיאור קצר</label><input type="text" id="taskDescInput" /></div>
           <button type="submit" class="btn btn-primary">שמור משימה</button>
@@ -339,13 +346,21 @@
       return state.kids.filter(k => !k.deleted);
     }
 
+    let lastServerSyncOk = true;
+
     async function sendActionAndFeedback(payload) {
       saveLocalState(state);
       if (!getEffectiveSheetUrl(state)) return;
       updateSyncBadge('מסנכרן...', '');
       const res = await syncSendAction(state, payload);
-      if (res && res.ok) updateSyncBadge('סונכרן ✓', 'ok');
-      else updateSyncBadge('שגיאת סנכרון', 'err');
+      if (res && res.ok) {
+        lastServerSyncOk = true;
+        updateSyncBadge('סונכרן ✓', 'ok');
+      } else {
+        lastServerSyncOk = false;
+        updateSyncBadge('שגיאת סנכרון — לא נשמר בענן', 'err');
+        showToast('⚠️ השינוי נשמר מקומית בלבד, השרת לא אישר שמירה');
+      }
     }
 
     async function pushCloud() {
@@ -593,8 +608,17 @@
         showToast('בחר לפחות ילד אחד למשימה אישית');
         return;
       }
+
       const hasTimeRange = document.getElementById('taskHasTimeRange').checked;
       const frequency = document.getElementById('taskFreqInput').value;
+      const rawStart = document.getElementById('taskStartTimeInput').value.trim();
+      const rawEnd = document.getElementById('taskEndTimeInput').value.trim();
+      const startTime = hasTimeRange ? normalizeTimeHHMM(rawStart, '') : '';
+      const endTime = hasTimeRange ? normalizeTimeHHMM(rawEnd, '') : '';
+      if (hasTimeRange && (!startTime || !endTime)) {
+        showToast('הזן שעה תקינה בפורמט 24 שעות HH:MM (למשל 08:30 או 20:00)');
+        return;
+      }
 
       const p = {
         title: document.getElementById('taskTitleInput').value.trim(),
@@ -609,8 +633,8 @@
         hasTimeRange,
         startDay: (hasTimeRange && frequency === 'weekly') ? Number(document.getElementById('taskStartDayInput').value) : null,
         endDay: (hasTimeRange && frequency === 'weekly') ? Number(document.getElementById('taskEndDayInput').value) : null,
-        startTime: hasTimeRange ? normalizeTimeHHMM(document.getElementById('taskStartTimeInput').value, '00:00') : '',
-        endTime: hasTimeRange ? normalizeTimeHHMM(document.getElementById('taskEndTimeInput').value, '23:59') : ''
+        startTime,
+        endTime
       };
 
       let taskObj;
@@ -625,7 +649,9 @@
         state.tasks.push(taskObj);
       }
       await sendActionAndFeedback({ action: 'upsertTask', item: taskObj });
-      resetTaskForm(); renderAll(); showToast('המשימה נשמרה ✓', 'success');
+      resetTaskForm();
+      renderAll();
+      showToast('המשימה נשמרה ✓', 'success');
     }
 
     function editTask(id) {
