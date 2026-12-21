@@ -196,7 +196,7 @@
           <div class="field" style="margin-bottom:10px;">
             <label class="checkbox-pill" style="display:inline-flex;">
               <input type="checkbox" id="taskHasTimeRange" onchange="toggleTimeRangeFields()" />
-              הגדר טווח זמן למשימה
+              הגדר טווח זמן למשימה (HH:MM)
             </label>
           </div>
 
@@ -213,7 +213,7 @@
                 <option value="6">שבת</option>
               </select>
             </div>
-            <div class="field"><label>שעת התחלה</label><input type="time" id="taskStartTimeInput" /></div>
+            <div class="field"><label>שעת התחלה (HH:MM)</label><input type="time" id="taskStartTimeInput" step="60" /></div>
             <div class="field hidden" id="taskEndDayWrap">
               <label>יום סיום</label>
               <select id="taskEndDayInput">
@@ -226,7 +226,7 @@
                 <option value="6">שבת</option>
               </select>
             </div>
-            <div class="field"><label>שעת סיום</label><input type="time" id="taskEndTimeInput" /></div>
+            <div class="field"><label>שעת סיום (HH:MM)</label><input type="time" id="taskEndTimeInput" step="60" /></div>
           </div>
 
           <div class="field" style="margin-bottom:14px;"><label>תיאור קצר</label><input type="text" id="taskDescInput" /></div>
@@ -305,12 +305,12 @@
 
   <script src="shared.js"></script>
   <script>
-    const EMOJIS = ['🦁', '🦄', '🐼', '🦊', '🐯', '🐸', '🐺', '🚀', '🌟', '⚽', '🎨', '🦖'];
+    const EMOJIS = ['🦁', '🦄', '🐼', '🦊', '🐯', '🐶', '🐱', '🚀', '🌟', '⚽', '🎨', '🦖'];
     const REWARD_EMOJIS = [
-      '🍦', '🎮', '🎬', '🍕', '🍔', '🍟', '🍿', '🍫', '🍬',
-      '🍩', '🧁', '🍪', '🎁', '🧸', '🎨', '📚', '🎧', '⚽',
-      '🏀', '🚲', '🛴', '🎯', '🧩', '🎲', '🎟️', '🎪', '🏖️',
-      '🏊', '🎳', '🎤', '🎵', '💎', '👑', '🏆', '⭐', '💰'
+      '🍦', '🎮', '🎬', '🍕', '🍔', '🍟', '🍿', '🍩', '🍪',
+      '🎂', '🧸', '🍫', '🎁', '🪀', '🎨', '📚', '🎧', '⚽',
+      '🏀', '🚲', '🛴', '🎯', '🧩', '🎲', '🎟️', '🎪', '🏅',
+      '🏄', '🎈', '🎤', '🎵', '💎', '👑', '🏆', '⭐', '💰'
     ];
     const COLORS = ['#3b82f6', '#ec4899', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#f97316'];
 
@@ -484,10 +484,11 @@
         } else {
           scopeTxt = t.sharedMode === 'first_come' ? 'משותפת - כל הקודם זוכה' : 'משותפת - לכל ילד';
         }
-        const timeTxt = tStatus.hasRange ? ` • ⏰ ${tStatus.label}` : '';
+        const recTxt = t.recurrence === 'one_time' ? 'חד-פעמית' : 'חוזרת';
+        const timeTxt = tStatus.hasRange ? ` • ⏰ ${tStatus.label}` : ' • ללא טווח';
         return `
           <div class="admin-item">
-            <div><strong>${escapeHtml(t.title)}</strong> <span style="color:#b45309;">(⭐ ${t.points})</span><div style="color:var(--muted); font-size:0.84rem;">${escapeHtml(scopeTxt)} • ${t.frequency === 'weekly' ? 'שבועית' : 'יומית'}${escapeHtml(timeTxt)}</div></div>
+            <div><strong>${escapeHtml(t.title)}</strong> <span style="color:#b45309;">(⭐ ${t.points})</span><div style="color:var(--muted); font-size:0.84rem;">${escapeHtml(scopeTxt)} • ${t.frequency === 'weekly' ? 'שבועית' : 'יומית'} • ${recTxt}${escapeHtml(timeTxt)}</div></div>
             <div><button class="btn btn-outline btn-sm" onclick="editTask('${t.id}')">✏️ עריכה</button> <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">🗑️ מחיקה</button></div>
           </div>
         `;
@@ -608,8 +609,8 @@
         hasTimeRange,
         startDay: (hasTimeRange && frequency === 'weekly') ? Number(document.getElementById('taskStartDayInput').value) : null,
         endDay: (hasTimeRange && frequency === 'weekly') ? Number(document.getElementById('taskEndDayInput').value) : null,
-        startTime: hasTimeRange ? (document.getElementById('taskStartTimeInput').value || '') : '',
-        endTime: hasTimeRange ? (document.getElementById('taskEndTimeInput').value || '') : ''
+        startTime: hasTimeRange ? normalizeTimeHHMM(document.getElementById('taskStartTimeInput').value, '00:00') : '',
+        endTime: hasTimeRange ? normalizeTimeHHMM(document.getElementById('taskEndTimeInput').value, '23:59') : ''
       };
 
       let taskObj;
@@ -641,8 +642,8 @@
       document.getElementById('taskHasTimeRange').checked = Boolean(t.hasTimeRange);
       document.getElementById('taskStartDayInput').value = t.startDay !== null && t.startDay !== undefined ? String(t.startDay) : '0';
       document.getElementById('taskEndDayInput').value = t.endDay !== null && t.endDay !== undefined ? String(t.endDay) : '6';
-      document.getElementById('taskStartTimeInput').value = t.startTime || '';
-      document.getElementById('taskEndTimeInput').value = t.endTime || '';
+      document.getElementById('taskStartTimeInput').value = t.hasTimeRange ? normalizeTimeHHMM(t.startTime, '00:00') : '';
+      document.getElementById('taskEndTimeInput').value = t.hasTimeRange ? normalizeTimeHHMM(t.endTime, '23:59') : '';
       toggleTaskScopeFields();
       toggleTimeRangeFields();
       renderAll();
@@ -738,17 +739,14 @@
       r.onload = () => { try { state = normalizeState(JSON.parse(r.result)); saveLocalState(state); pushCloud(); renderAll(); showToast('שוחזר ✓', 'success'); } catch { showToast('קובץ לא תקין'); } };
       r.readAsText(f);
     }
-    function resetAll() {
-      if (!confirm('לאפס הכל?')) return;
+    async function resetAll() {
+      if (!confirm('לאפס הכל לברירת המחדל?')) return;
       state = getDefaultState();
       saveLocalState(state);
-      pushCloud();
+      await pushCloud();
       renderAll();
-      showToast('אופס לברירת מחדל');
+      showToast('המערכת אופסה ✓', 'success');
     }
-
-    toggleTaskScopeFields();
-    toggleTimeRangeFields();
   </script>
 </body>
 </html>
