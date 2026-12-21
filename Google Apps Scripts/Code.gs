@@ -1,11 +1,11 @@
 /**
- * Google Apps Script backend for "כוכבי הבית" (Kids Tasks App) - v2.1
+ * Google Apps Script backend for "כוכבי הבית" (Kids Tasks App) - v2.2
  */
 
 const TABS = {
   settings: { name: 'Settings', headers: ['key', 'value'] },
   kids: { name: 'Kids', headers: ['id', 'name', 'gender', 'avatar', 'color', 'deleted'] },
-  tasks: { name: 'Tasks', headers: ['id', 'title', 'description', 'points', 'scope', 'kidId', 'kidIds', 'sharedMode', 'frequency', 'recurrence', 'hasTimeRange', 'startDay', 'startTime', 'endDay', 'endTime'] },
+  tasks: { name: 'Tasks', headers: ['id', 'title', 'description', 'points', 'scope', 'kidId', 'kidIds', 'sharedMode', 'frequency', 'recurrence', 'hasTimeRange', 'startDay', 'startTime', 'endDay', 'endTime', 'parentOrder'] },
   rewards: { name: 'Rewards', headers: ['id', 'title', 'description', 'cost', 'icon'] },
   redemptions: { name: 'Redemptions', headers: ['id', 'kidId', 'kidName', 'rewardId', 'rewardTitle', 'cost', 'redeemedAt'] },
   logs: { name: 'Logs', headers: ['id', 'kidId', 'kidName', 'taskId', 'taskTitle', 'points', 'periodKey', 'dateKey', 'weekKey', 'completedAt', 'status', 'approvedAt'] }
@@ -20,7 +20,10 @@ function getOrCreateTab_(ss, tabDef) {
   } else {
     const lastCol = Math.max(sheet.getLastColumn(), 1);
     const existingHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
-    if (existingHeaders.length < tabDef.headers.length) {
+    const headersMatch =
+      existingHeaders.length === tabDef.headers.length &&
+      tabDef.headers.every((h, idx) => String(existingHeaders[idx] || '').trim() === h);
+    if (!headersMatch) {
       sheet.getRange(1, 1, 1, tabDef.headers.length).setValues([tabDef.headers]);
       sheet.getRange(1, 1, 1, tabDef.headers.length).setFontWeight('bold');
     }
@@ -56,12 +59,13 @@ function readRowsAsObjects_(ss, tabDef) {
   if (lastRow <= 1) return [];
   const timeZone = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone() || 'Asia/Jerusalem';
   const values = sheet.getRange(2, 1, lastRow - 1, tabDef.headers.length).getValues();
-  return values.map(row => {
+  return values.map((row, rowIdx) => {
     const obj = {};
     tabDef.headers.forEach((h, i) => {
       let val = row[i];
       if (val === '' || val === undefined) val = null;
       if (h === 'points' || h === 'cost') val = Number(val) || 0;
+      if (h === 'parentOrder') val = (val === null || val === '') ? rowIdx : Number(val);
       if (h === 'hasTimeRange' || h === 'deleted') val = String(val) === 'true' || val === true;
       if (h === 'startDay' || h === 'endDay') val = (val === null || val === '') ? null : Number(val);
       if (h === 'startTime' || h === 'endTime') {
@@ -272,6 +276,20 @@ function doPost(e) {
       if (action === 'upsertTask') {
         upsertRowById_(ss, TABS.tasks, payload.item, 'id');
         return jsonOut_({ ok: true, action, id: payload.item.id });
+      }
+
+      if (action === 'reorderTasks') {
+        const orders = Array.isArray(payload.orders) ? payload.orders : [];
+        const tasks = readRowsAsObjects_(ss, TABS.tasks);
+        const map = {};
+        orders.forEach(o => { if (o && o.id) map[String(o.id)] = Number(o.parentOrder); });
+        tasks.forEach(t => {
+          if (Object.prototype.hasOwnProperty.call(map, String(t.id))) {
+            t.parentOrder = map[String(t.id)];
+            upsertRowById_(ss, TABS.tasks, t, 'id');
+          }
+        });
+        return jsonOut_({ ok: true, action });
       }
 
       if (action === 'deleteTask') {

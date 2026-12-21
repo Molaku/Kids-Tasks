@@ -249,16 +249,16 @@
       const isPending = Boolean(pendingByThisKid);
       const isLockedOther = Boolean(lockedByOther && !isDone && !isPending);
 
-      if (isDone) return 0;          // 1. הושלמו ואושרו
-      if (isPending) return 1;       // 2. הושלמו ועדיין לא אושרו
-      if (isLockedOther) return 2;   // 3. בוצעו ע"י מישהו אחר
+      if (isDone) return 0;
+      if (isPending) return 1;
+      if (isLockedOther) return 2;
 
       const status = getTaskTimeStatus(task);
-      if (status.hasRange && status.isExpired) return 3;               // 4. פג תוקף
-      if (status.hasRange && status.isEndingSoon) return 4;            // 5. עומדות להסתיים
-      if (status.hasRange && status.state === 'upcoming') return 7;    // 8. טרם התחילו
-      if (status.hasRange) return 5;                                   // 6. טווח פעיל
-      return 6;                                                        // 7. ללא טווח
+      if (status.hasRange && status.isExpired) return 3;
+      if (status.hasRange && status.isEndingSoon) return 4;
+      if (status.hasRange && status.state === 'upcoming') return 7;
+      if (status.hasRange) return 5;
+      return 6;
     }
 
     function sortTasksByUrgency(tasks, kidId) {
@@ -486,6 +486,7 @@
       `).join('') : `<div class="empty-state">אין ילדים להצגה עדיין.</div>`;
     }
 
+    window.addEventListener('online', () => refreshFromCloud(true));
     updateOfflineBadge();
     document.getElementById('currentPeriodLabel').textContent = `שבוע שמתחיל ב-${getWeekStartKey()}`;
     renderHome();

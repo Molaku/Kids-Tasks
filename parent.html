@@ -33,12 +33,16 @@
     .btn-danger { background: #fee2e2; color: #b91c1c; }
     .btn-ghost { background: #e2e8f0; color: #334155; }
     .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 0.88rem; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
     .tab-btn { padding: 11px 16px; border-radius: 12px; border: 2px solid #cbd5e1; background: #fff; font-family: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; position: relative; }
     .tab-btn.active { background: #0f172a; border-color: #0f172a; color: #fff; }
     .tab-badge { display: inline-block; background: #ef4444; color: #fff; border-radius: 999px; font-size: 0.72rem; padding: 1px 7px; margin-right: 4px; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
+    .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .filter-btn { padding: 7px 14px; border-radius: 999px; border: 2px solid #cbd5e1; background: #fff; font-family: inherit; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    .filter-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
     .field label { display: block; font-size: 0.86rem; font-weight: 700; margin-bottom: 5px; color: #334155; }
     .field input, .field select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 2px solid #cbd5e1; font-family: inherit; font-size: 0.96rem; }
@@ -80,9 +84,9 @@
 
   <header class="topbar">
     <div style="font-size:1.25rem; font-weight:800;">⚙️ כוכבי הבית — ממשק הורים</div>
-    <div style="display:flex; gap:8px; align-items:center;">
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
       <span id="sheetSyncStatus" class="sync-status">לא מחובר</span>
-      <a class="btn btn-ghost btn-sm" href="index.html" style="text-decoration:none;">👦 לממשק הילדים</a>
+      <a class="btn btn-ghost btn-sm" href="index.html" style="text-decoration:none;">👧 לממשק הילדים</a>
     </div>
   </header>
 
@@ -235,13 +239,22 @@
             </div>
           </div>
 
-
           <div class="field" style="margin-bottom:14px;"><label>תיאור קצר</label><input type="text" id="taskDescInput" /></div>
           <button type="submit" class="btn btn-primary">שמור משימה</button>
           <button type="button" class="btn btn-ghost" onclick="resetTaskForm()">נקה</button>
         </form>
       </div>
-      <div class="card"><h3 class="section-title">רשימת המשימות</h3><div id="adminTasksList" class="admin-list"></div></div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3 class="section-title" style="margin:0;">רשימת המשימות (סדר תצוגה להורים בלבד)</h3>
+          <div class="filter-row" style="margin:0;">
+            <button type="button" class="filter-btn active" data-filter="all" onclick="setTaskFilter('all')">הכל</button>
+            <button type="button" class="filter-btn" data-filter="daily" onclick="setTaskFilter('daily')">יומיות</button>
+            <button type="button" class="filter-btn" data-filter="weekly" onclick="setTaskFilter('weekly')">שבועיות</button>
+          </div>
+        </div>
+        <div id="adminTasksList" class="admin-list"></div>
+      </div>
     </div>
 
     <div id="tab-rewards" class="tab-panel">
@@ -252,7 +265,7 @@
           <div class="form-grid">
             <div class="field"><label>שם הפרס</label><input type="text" id="rewardTitleInput" required /></div>
             <div class="field"><label>מחיר (נקודות)</label><input type="number" id="rewardCostInput" min="1" value="50" required /></div>
-            <div class="field"><label>אייקון נבחר</label><input type="text" id="rewardIconInput" value="🍦" readonly style="text-align:center; font-size:1.4rem;" /></div>
+            <div class="field"><label>אייקון נבחר</label><input type="text" id="rewardIconInput" value="🍔" readonly style="text-align:center; font-size:1.4rem;" /></div>
           </div>
           <div class="field" style="margin-bottom:12px;"><label>בחר אימוג׳י</label><div id="rewardEmojiPicker" class="picker-row"></div></div>
           <div class="field" style="margin-bottom:14px;"><label>תיאור קצר</label><input type="text" id="rewardDescInput" /></div>
@@ -312,10 +325,10 @@
 
   <script src="shared.js"></script>
   <script>
-    const EMOJIS = ['🦁', '🦄', '🐼', '🦊', '🐯', '🐶', '🐱', '🚀', '🌟', '⚽', '🎨', '🦖'];
+    const EMOJIS = ['🦁', '🐯', '🐻', '🦊', '🐼', '🐶', '🐱', '🚀', '🌟', '⚽', '🎨', '🦄'];
     const REWARD_EMOJIS = [
-      '🍦', '🎮', '🎬', '🍕', '🍔', '🍟', '🍿', '🍩', '🍪',
-      '🎂', '🧸', '🍫', '🎁', '🪀', '🎨', '📚', '🎧', '⚽',
+      '🍔', '🎮', '🎬', '🍕', '🍩', '🍦', '🧁', '🍰', '🍪',
+      '🎂', '🧸', '🍫', '🎁', '🪁', '🎨', '📚', '🎧', '⚽',
       '🏀', '🚲', '🛴', '🎯', '🧩', '🎲', '🎟️', '🎪', '🏅',
       '🏄', '🎈', '🎤', '🎵', '💎', '👑', '🏆', '⭐', '💰'
     ];
@@ -325,6 +338,7 @@
     let selectedEmoji = EMOJIS[0];
     let selectedColor = COLORS[0];
     let selectedTaskKidIds = new Set();
+    let taskFilter = 'all'; // 'all' | 'daily' | 'weekly' — לא נשמר ב-storage
     let pinBuffer = '';
     let toastTimer = null;
 
@@ -338,7 +352,8 @@
 
     function updateSyncBadge(text, cls = '') {
       const el = document.getElementById('sheetSyncStatus');
-      el.textContent = text;
+      const pending = getPendingCount();
+      el.textContent = pending > 0 ? `${text} (${pending} בתור)` : text;
       el.className = `sync-status ${cls}`;
     }
 
@@ -346,20 +361,37 @@
       return state.kids.filter(k => !k.deleted);
     }
 
-    let lastServerSyncOk = true;
+    function getOrderedTasksForParent() {
+      return [...state.tasks].sort((a, b) => {
+        const oa = (a.parentOrder === null || a.parentOrder === undefined) ? Infinity : Number(a.parentOrder);
+        const ob = (b.parentOrder === null || b.parentOrder === undefined) ? Infinity : Number(b.parentOrder);
+        if (oa !== ob) return oa - ob;
+        return String(a.title || '').localeCompare(String(b.title || ''), 'he');
+      });
+    }
+
+    function setTaskFilter(filter) {
+      taskFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === filter);
+      });
+      renderAll();
+    }
 
     async function sendActionAndFeedback(payload) {
       saveLocalState(state);
-      if (!getEffectiveSheetUrl(state)) return;
+      enqueuePendingAction(payload);
+      if (!getEffectiveSheetUrl(state)) {
+        updateSyncBadge('מקומי בלבד', '');
+        return;
+      }
       updateSyncBadge('מסנכרן...', '');
-      const res = await syncSendAction(state, payload);
-      if (res && res.ok) {
-        lastServerSyncOk = true;
+      const { remaining } = await flushPendingQueue(state);
+      if (remaining === 0) {
         updateSyncBadge('סונכרן ✓', 'ok');
       } else {
-        lastServerSyncOk = false;
-        updateSyncBadge('שגיאת סנכרון — לא נשמר בענן', 'err');
-        showToast('⚠️ השינוי נשמר מקומית בלבד, השרת לא אישר שמירה');
+        updateSyncBadge('ממתין לחיבור', 'err');
+        showToast('📡 אין תקשורת — השינוי נשמר בתור ויעודכן אוטומטית');
       }
     }
 
@@ -368,6 +400,7 @@
       updateSyncBadge('דוחף...', '');
       const res = await syncPushState(state);
       if (res && res.ok) {
+        savePendingQueue([]);
         updateSyncBadge('סונכרן ✓', 'ok');
         showToast('נשמר ב-Google Sheets ✓', 'success');
       } else {
@@ -379,20 +412,22 @@
     async function pullCloud(silent = false) {
       if (!getEffectiveSheetUrl(state)) { if (!silent) showToast('אין כתובת Web App'); return; }
       try {
-        updateSyncBadge('טוען...', '');
+        updateSyncBadge('מסנכרן...', '');
+        await flushPendingQueue(state);
         const remote = await syncPullState(state);
         if (remote) {
-          state = remote;
+          const { merged } = mergePendingIntoState(remote);
+          state = merged;
           saveLocalState(state);
           renderAll();
-          updateSyncBadge('מעודכן ✓', 'ok');
+          updateSyncBadge(getPendingCount() > 0 ? 'ממתין לחיבור' : 'מעודכן ✓', getPendingCount() > 0 ? 'err' : 'ok');
           if (!silent) showToast('הנתונים נטענו מהגיליון ✓', 'success');
         } else {
           updateSyncBadge('גיליון ריק', 'ok');
         }
       } catch {
-        updateSyncBadge('שגיאה', 'err');
-        if (!silent) showToast('שגיאה בטעינה');
+        updateSyncBadge('ממתין לחיבור', 'err');
+        if (!silent) showToast('שגיאה בטעינה (התור נשמר)');
       }
     }
 
@@ -437,14 +472,34 @@
     }
 
     function getKidPoints(kidId) {
-      return state.logs
-        .filter(l => l.kidId === kidId && l.status === 'approved')
-        .reduce((s, l) => s + Number(l.points || 0), 0);
+      const earned = state.logs.filter(l => l.kidId === kidId && l.status === 'approved').reduce((s, l) => s + Number(l.points || 0), 0);
+      const spent = state.redemptions.filter(r => r.kidId === kidId).reduce((s, r) => s + Number(r.cost || 0), 0);
+      return Math.max(0, earned - spent);
     }
 
     function toggleTaskKidSelection(kidId) {
       if (selectedTaskKidIds.has(kidId)) selectedTaskKidIds.delete(kidId);
       else selectedTaskKidIds.add(kidId);
+    }
+
+    async function moveTaskOrder(taskId, delta) {
+      const ordered = getOrderedTasksForParent();
+      const idx = ordered.findIndex(t => t.id === taskId);
+      if (idx === -1) return;
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= ordered.length) return;
+
+      const [moved] = ordered.splice(idx, 1);
+      ordered.splice(targetIdx, 0, moved);
+
+      const orders = ordered.map((t, i) => {
+        t.parentOrder = i;
+        return { id: t.id, parentOrder: i };
+      });
+
+      state.tasks = ordered;
+      renderAll();
+      await sendActionAndFeedback({ action: 'reorderTasks', orders });
     }
 
     function renderAll() {
@@ -471,7 +526,7 @@
 
       document.getElementById('emojiPicker').innerHTML = EMOJIS.map(e => `<button type="button" class="emoji-opt ${e === selectedEmoji ? 'selected' : ''}" onclick="selectedEmoji='${e}';renderAll()">${e}</button>`).join('');
       document.getElementById('colorPicker').innerHTML = COLORS.map(c => `<button type="button" class="color-opt ${c === selectedColor ? 'selected' : ''}" style="background:${c};" onclick="selectedColor='${c}';renderAll()"></button>`).join('');
-      const rewIcon = document.getElementById('rewardIconInput').value || '🍦';
+      const rewIcon = document.getElementById('rewardIconInput').value || '🍔';
       document.getElementById('rewardEmojiPicker').innerHTML = REWARD_EMOJIS.map(e => `<button type="button" class="emoji-opt ${e === rewIcon ? 'selected' : ''}" onclick="document.getElementById('rewardIconInput').value='${e}';renderAll()">${e}</button>`).join('');
 
       document.getElementById('taskKidsCheckboxes').innerHTML = activeKids.map(k => `
@@ -483,38 +538,52 @@
 
       document.getElementById('adminKidsList').innerHTML = activeKids.map(k => `
         <div class="admin-item">
-          <div style="display:flex; align-items:center; gap:10px;"><div class="lb-avatar" style="background:${k.color};">${k.avatar}</div><div><strong>${escapeHtml(k.name)}</strong> <span style="color:var(--muted); font-size:0.84rem;">(${k.gender === 'girl' ? 'בת' : 'בן'})</span><div style="color:var(--muted); font-size:0.84rem;">סה״כ נקודות מאושרות: ${getKidPoints(k.id)}</div></div></div>
+          <div style="display:flex; align-items:center; gap:10px;"><div class="lb-avatar" style="background:${k.color};">${k.avatar}</div><div><strong>${escapeHtml(k.name)}</strong> <span style="color:var(--muted); font-size:0.84rem;">(${k.gender === 'girl' ? 'בת' : 'בן'})</span><div style="color:var(--muted); font-size:0.84rem;">ניקוד מצטבר: ${getKidPoints(k.id)}</div></div></div>
           <div><button class="btn btn-outline btn-sm" onclick="editKid('${k.id}')">✏️ עריכה</button> <button class="btn btn-danger btn-sm" onclick="deleteKid('${k.id}')">🗑️ מחיקה</button></div>
         </div>
       `).join('');
 
-      document.getElementById('adminTasksList').innerHTML = state.tasks.map(t => {
-          const tStatus = getTaskTimeStatus(t);
-          let scopeTxt = '';
-          if (t.scope === 'personal') {
-            const names = getTaskAssignedKidIds(t)
-              .map(id => (state.kids.find(k => k.id === id) || {}).name || id)
-              .join(', ');
-            scopeTxt = `אישית (${names || 'ללא ילדים'})`;
-          } else {
-            scopeTxt = t.sharedMode === 'first_come' ? 'משותפת - כל הקודם זוכה' : 'משותפת - לכל ילד';
-          }
-          const recTxt = t.recurrence === 'one_time' ? 'חד-פעמית' : 'חוזרת';
-          const timeTxt = tStatus.hasRange ? ` • ⏰ ${tStatus.label}` : ' • ללא טווח';
-          const descHtml = t.description
-            ? `<div style="color:#475569; font-size:0.84rem; margin-top:3px;">📝 ${escapeHtml(t.description)}</div>`
-            : '';
-          return `
-            <div class="admin-item">
-              <div>
-                <strong>${escapeHtml(t.title)}</strong> <span style="color:#b45309;">(⭐ ${t.points})</span>
-                <div style="color:var(--muted); font-size:0.84rem;">${escapeHtml(scopeTxt)} • ${t.frequency === 'weekly' ? 'שבועית' : 'יומית'} • ${recTxt}${escapeHtml(timeTxt)}</div>
-                ${descHtml}
-              </div>
-              <div><button class="btn btn-outline btn-sm" onclick="editTask('${t.id}')">✏️ עריכה</button> <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">🗑️ מחיקה</button></div>
+      const orderedTasks = getOrderedTasksForParent();
+      const filteredTasks = orderedTasks.filter(t => {
+        if (taskFilter === 'daily') return t.frequency !== 'weekly';
+        if (taskFilter === 'weekly') return t.frequency === 'weekly';
+        return true;
+      });
+
+      document.getElementById('adminTasksList').innerHTML = filteredTasks.length ? filteredTasks.map((t, idx) => {
+        const tStatus = getTaskTimeStatus(t);
+        let scopeTxt = '';
+        if (t.scope === 'personal') {
+          const names = getTaskAssignedKidIds(t)
+            .map(id => (state.kids.find(k => k.id === id) || {}).name || id)
+            .join(', ');
+          scopeTxt = `אישית (${names || 'ללא ילדים'})`;
+        } else {
+          scopeTxt = t.sharedMode === 'first_come' ? 'משותפת - כל הקודם זוכה' : 'משותפת - לכל ילד';
+        }
+        const recTxt = t.recurrence === 'one_time' ? 'חד-פעמית' : 'חוזרת';
+        const timeTxt = tStatus.hasRange ? ` • ⏰ ${tStatus.label}` : ' • ללא טווח';
+        const descHtml = t.description
+          ? `<div style="color:#475569; font-size:0.84rem; margin-top:3px;">📝 ${escapeHtml(t.description)}</div>`
+          : '';
+        const isFirst = idx === 0;
+        const isLast = idx === filteredTasks.length - 1;
+        return `
+          <div class="admin-item">
+            <div>
+              <strong>${escapeHtml(t.title)}</strong> <span style="color:#b45309;">(⭐ ${t.points})</span>
+              <div style="color:var(--muted); font-size:0.84rem;">${escapeHtml(scopeTxt)} • ${t.frequency === 'weekly' ? 'שבועית' : 'יומית'} • ${recTxt}${escapeHtml(timeTxt)}</div>
+              ${descHtml}
             </div>
-          `;
-      }).join('');
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-ghost btn-sm" ${isFirst ? 'disabled' : ''} onclick="moveTaskOrder('${t.id}', -1)" title="העלה למעלה">⬆️</button>
+              <button class="btn btn-ghost btn-sm" ${isLast ? 'disabled' : ''} onclick="moveTaskOrder('${t.id}', 1)" title="הורד למטה">⬇️</button>
+              <button class="btn btn-outline btn-sm" onclick="editTask('${t.id}')">✏️ עריכה</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">🗑️ מחיקה</button>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div style="color:var(--muted); text-align:center; padding:18px;">אין משימות בסינון הנוכחי.</div>`;
 
       document.getElementById('adminRewardsList').innerHTML = state.rewards.map(r => `
         <div class="admin-item">
@@ -652,7 +721,8 @@
           taskObj = state.tasks[idx];
         }
       } else {
-        taskObj = { id: uid('task'), ...p };
+        const maxOrder = state.tasks.reduce((m, t) => Math.max(m, Number(t.parentOrder ?? -1)), -1);
+        taskObj = { id: uid('task'), ...p, parentOrder: maxOrder + 1 };
         state.tasks.push(taskObj);
       }
       await sendActionAndFeedback({ action: 'upsertTask', item: taskObj });
@@ -740,7 +810,7 @@
       await sendActionAndFeedback({ action: 'deleteReward', id });
       renderAll();
     }
-    function resetRewardForm() { document.getElementById('editRewardId').value = ''; document.getElementById('rewardTitleInput').value = ''; document.getElementById('rewardDescInput').value = ''; document.getElementById('rewardCostInput').value = 50; document.getElementById('rewardIconInput').value = '🍦'; renderAll(); }
+    function resetRewardForm() { document.getElementById('editRewardId').value = ''; document.getElementById('rewardTitleInput').value = ''; document.getElementById('rewardDescInput').value = ''; document.getElementById('rewardCostInput').value = 50; document.getElementById('rewardIconInput').value = '🍔'; renderAll(); }
 
     async function undoLog(id) {
       if (!confirm('למחוק רשומה זו?')) return;
@@ -769,17 +839,33 @@
     function importData(e) {
       const f = e.target.files[0]; if (!f) return;
       const r = new FileReader();
-      r.onload = () => { try { state = normalizeState(JSON.parse(r.result)); saveLocalState(state); pushCloud(); renderAll(); showToast('שוחזר ✓', 'success'); } catch { showToast('קובץ לא תקין'); } };
+      r.onload = () => {
+        try {
+          state = normalizeState(JSON.parse(r.result));
+          saveLocalState(state);
+          savePendingQueue([]);
+          pushCloud();
+          renderAll();
+          showToast('שוחזר ✓', 'success');
+        } catch {
+          showToast('קובץ לא תקין');
+        }
+      };
       r.readAsText(f);
     }
     async function resetAll() {
-      if (!confirm('לאפס הכל לברירת המחדל?')) return;
+      if (!confirm('לאפס את כל הנתונים המקומיים והתור?')) return;
       state = getDefaultState();
       saveLocalState(state);
+      savePendingQueue([]);
       await pushCloud();
       renderAll();
-      showToast('המערכת אופסה ✓', 'success');
+      showToast('אופס ✓');
     }
+
+    window.addEventListener('online', () => pullCloud(true));
+    setInterval(() => { if (!document.getElementById('adminMain').classList.contains('hidden')) pullCloud(true); }, 25000);
+    updateSyncBadge(getPendingCount() > 0 ? 'ממתין לחיבור' : 'מוכן', getPendingCount() > 0 ? 'err' : '');
   </script>
 </body>
 </html>
