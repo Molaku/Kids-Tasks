@@ -15,6 +15,17 @@ const PENDING_KEY = 'kids_tasks_pending_v2';
 
 const HE_DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 
+const TIME_SLOT_OPTIONS = (() => {
+  const slots = [];
+  for (let m = 0; m < 24 * 60; m += 30) {
+    const h = String(Math.floor(m / 60)).padStart(2, '0');
+    const min = String(m % 60).padStart(2, '0');
+    slots.push(`${h}:${min}`);
+  }
+  slots.push('23:59');
+  return slots;
+})();
+
 const ENCOURAGING_PHRASES_BOY = [
   'כל הכבוד! עבודה מדהימה!',
   'וואו, אלוף אמיתי!',
@@ -88,6 +99,15 @@ function escapeHtml(str) {
   return String(str || '').replace(/[&<>"']/g, m => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[m]));
+}
+
+function renderKidAvatarHtml(kid, className = '', style = '') {
+  const hasImage = kid && typeof kid.avatarImage === 'string' && kid.avatarImage.trim() !== '';
+  const styleAttr = style ? ` style="${style}"` : '';
+  if (hasImage) {
+    return `<div class="${className}"${styleAttr}><img src="${escapeHtml(kid.avatarImage)}" alt="${escapeHtml(kid.name || '')}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" /></div>`;
+  }
+  return `<div class="${className}"${styleAttr}>${escapeHtml((kid && kid.avatar) || '⭐')}</div>`;
 }
 
 function normalizeTimeHHMM(timeStr, fallback = '') {
@@ -195,8 +215,8 @@ function getDefaultState() {
       soundEnabled: true
     },
     kids: [
-      { id: 'kid_1', name: 'נועה', gender: 'girl', avatar: '🦊', color: '#ec4899', deleted: false },
-      { id: 'kid_2', name: 'אורי', gender: 'boy', avatar: '🦁', color: '#3b82f6', deleted: false }
+      { id: 'kid_1', name: 'נועה', gender: 'girl', avatar: '🦊', avatarImage: '', color: '#ec4899', deleted: false },
+      { id: 'kid_2', name: 'אורי', gender: 'boy', avatar: '🦁', avatarImage: '', color: '#3b82f6', deleted: false }
     ],
     tasks: [
       { id: 'task_1', title: 'צחצוח שיניים בוקר וערב', description: 'ללא הגבלת שעה — לצחצח 2 דקות', points: 10, scope: 'shared', kidId: null, kidIds: [], sharedMode: 'per_child', frequency: 'daily', recurrence: 'recurring', hasTimeRange: false, startDay: null, startTime: '', endDay: null, endTime: '', parentOrder: 0 },
@@ -225,6 +245,7 @@ function normalizeState(parsed) {
   parsed.kids = parsed.kids.map(k => ({
     ...k,
     gender: k.gender === 'girl' ? 'girl' : 'boy',
+    avatarImage: typeof k.avatarImage === 'string' ? k.avatarImage : '',
     deleted: Boolean(k.deleted)
   }));
 
@@ -291,6 +312,12 @@ function enqueuePendingAction(actionPayload) {
   const itemId = actionPayload && actionPayload.item && actionPayload.item.id;
   if (actionPayload.action === 'upsertTask' && itemId) {
     const filtered = q.filter(x => !(x.action === 'upsertTask' && x.item && x.item.id === itemId));
+    filtered.push(actionPayload);
+    savePendingQueue(filtered);
+    return;
+  }
+  if (actionPayload.action === 'upsertKid' && itemId) {
+    const filtered = q.filter(x => !(x.action === 'upsertKid' && x.item && x.item.id === itemId));
     filtered.push(actionPayload);
     savePendingQueue(filtered);
     return;

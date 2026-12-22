@@ -1,10 +1,10 @@
 /**
- * Google Apps Script backend for "כוכבי הבית" (Kids Tasks App) - v2.2
+ * Google Apps Script backend for "כוכבי הבית" (Kids Tasks App) - v2.3
  */
 
 const TABS = {
   settings: { name: 'Settings', headers: ['key', 'value'] },
-  kids: { name: 'Kids', headers: ['id', 'name', 'gender', 'avatar', 'color', 'deleted'] },
+  kids: { name: 'Kids', headers: ['id', 'name', 'gender', 'avatar', 'avatarImage', 'color', 'deleted'] },
   tasks: { name: 'Tasks', headers: ['id', 'title', 'description', 'points', 'scope', 'kidId', 'kidIds', 'sharedMode', 'frequency', 'recurrence', 'hasTimeRange', 'startDay', 'startTime', 'endDay', 'endTime', 'parentOrder'] },
   rewards: { name: 'Rewards', headers: ['id', 'title', 'description', 'cost', 'icon'] },
   redemptions: { name: 'Redemptions', headers: ['id', 'kidId', 'kidName', 'rewardId', 'rewardTitle', 'cost', 'redeemedAt'] },
@@ -19,13 +19,12 @@ function getOrCreateTab_(ss, tabDef) {
     sheet.getRange(1, 1, 1, tabDef.headers.length).setFontWeight('bold');
   } else {
     const lastCol = Math.max(sheet.getLastColumn(), 1);
-    const existingHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
-    const headersMatch =
-      existingHeaders.length === tabDef.headers.length &&
-      tabDef.headers.every((h, idx) => String(existingHeaders[idx] || '').trim() === h);
-    if (!headersMatch) {
-      sheet.getRange(1, 1, 1, tabDef.headers.length).setValues([tabDef.headers]);
-      sheet.getRange(1, 1, 1, tabDef.headers.length).setFontWeight('bold');
+    const existingHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim());
+    const missing = tabDef.headers.filter(h => existingHeaders.indexOf(h) === -1);
+    if (missing.length > 0) {
+      const startCol = existingHeaders.filter(Boolean).length + 1;
+      sheet.getRange(1, startCol, 1, missing.length).setValues([missing]);
+      sheet.getRange(1, 1, 1, startCol + missing.length - 1).setFontWeight('bold');
     }
   }
   return sheet;
@@ -58,11 +57,15 @@ function readRowsAsObjects_(ss, tabDef) {
   const lastRow = sheet.getLastRow();
   if (lastRow <= 1) return [];
   const timeZone = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone() || 'Asia/Jerusalem';
-  const values = sheet.getRange(2, 1, lastRow - 1, tabDef.headers.length).getValues();
+  const lastCol = Math.max(sheet.getLastColumn(), tabDef.headers.length);
+  const sheetHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim());
+  const values = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+
   return values.map((row, rowIdx) => {
     const obj = {};
-    tabDef.headers.forEach((h, i) => {
-      let val = row[i];
+    tabDef.headers.forEach(h => {
+      const colIdx = sheetHeaders.indexOf(h);
+      let val = colIdx !== -1 ? row[colIdx] : null;
       if (val === '' || val === undefined) val = null;
       if (h === 'points' || h === 'cost') val = Number(val) || 0;
       if (h === 'parentOrder') val = (val === null || val === '') ? rowIdx : Number(val);

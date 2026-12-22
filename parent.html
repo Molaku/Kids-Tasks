@@ -45,7 +45,7 @@
     .filter-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
     .field label { display: block; font-size: 0.86rem; font-weight: 700; margin-bottom: 5px; color: #334155; }
-    .field input, .field select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 2px solid #cbd5e1; font-family: inherit; font-size: 0.96rem; }
+    .field input, .field select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 2px solid #cbd5e1; font-family: inherit; font-size: 0.96rem; background: #fff; }
     .checkbox-grid { display: flex; gap: 10px; flex-wrap: wrap; padding: 8px 0; }
     .checkbox-pill {
       display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px;
@@ -56,9 +56,10 @@
     .emoji-opt.selected { border-color: var(--primary); background: #dbeafe; }
     .color-opt { width: 36px; height: 36px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
     .color-opt.selected { border-color: #0f172a; }
+    .avatar-upload-box { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px; border: 2px dashed #cbd5e1; border-radius: 14px; background: #f8fafc; }
     .admin-list { display: flex; flex-direction: column; gap: 10px; }
     .admin-item { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .lb-avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; flex-shrink: 0; }
+    .lb-avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; flex-shrink: 0; overflow: hidden; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
     th, td { padding: 10px; text-align: right; border-bottom: 1px solid #e2e8f0; }
@@ -145,7 +146,21 @@
               </select>
             </div>
           </div>
-          <div class="field" style="margin-bottom:12px;"><label>אייקון</label><div id="emojiPicker" class="picker-row"></div></div>
+
+          <div class="field" style="margin-bottom:12px;">
+            <label>אייקון (מוצג כשאין תמונת פרופיל)</label>
+            <div id="emojiPicker" class="picker-row"></div>
+          </div>
+
+          <div class="field" style="margin-bottom:12px;">
+            <label>או העלאת תמונת פרופיל (JPG, BMP, GIF — תמונה סטטית; רק אחד מהם יוצג)</label>
+            <div class="avatar-upload-box">
+              <div id="kidAvatarPreview" class="lb-avatar" style="background:#3b82f6; color:#fff;">🦁</div>
+              <input type="file" id="kidAvatarFileInput" accept=".jpg,.jpeg,.bmp,.gif,image/jpeg,image/bmp,image/gif" onchange="handleKidAvatarUpload(event)" />
+              <button type="button" class="btn btn-ghost btn-sm" onclick="clearKidAvatarImage()">הסר תמונה (השתמש באייקון)</button>
+            </div>
+          </div>
+
           <div class="field" style="margin-bottom:14px;"><label>צבע</label><div id="colorPicker" class="picker-row"></div></div>
           <button type="submit" class="btn btn-primary">שמור ילד/ה</button>
           <button type="button" class="btn btn-ghost" onclick="resetKidForm()">נקה</button>
@@ -200,7 +215,7 @@
           <div class="field" style="margin-bottom:10px;">
             <label class="checkbox-pill" style="display:inline-flex;">
               <input type="checkbox" id="taskHasTimeRange" onchange="toggleTimeRangeFields()" />
-              הגדר טווח זמן למשימה (HH:MM)
+              הגדר טווח זמן למשימה
             </label>
           </div>
 
@@ -218,8 +233,8 @@
               </select>
             </div>
             <div class="field">
-              <label>שעת התחלה (HH:MM)</label>
-              <input type="text" id="taskStartTimeInput" inputmode="numeric" placeholder="06:00" maxlength="5" pattern="^([01]\d|2[0-3]):[0-5]\d$" />
+              <label>שעת התחלה</label>
+              <select id="taskStartTimeSelect"></select>
             </div>
             <div class="field hidden" id="taskEndDayWrap">
               <label>יום סיום</label>
@@ -234,8 +249,8 @@
               </select>
             </div>
             <div class="field">
-              <label>שעת סיום (HH:MM)</label>
-              <input type="text" id="taskEndTimeInput" inputmode="numeric" placeholder="23:59" maxlength="5" pattern="^([01]\d|2[0-3]):[0-5]\d$" />
+              <label>שעת סיום</label>
+              <select id="taskEndTimeSelect"></select>
             </div>
           </div>
 
@@ -276,7 +291,7 @@
       <div class="card"><h3 class="section-title">פרסים בחנות</h3><div id="adminRewardsList" class="admin-list"></div></div>
       <div class="card">
         <h3 class="section-title">🧾 היסטוריית מימושים</h3>
-        <div class="table-wrap"><table><thead><tr><th>תאריך</th><th>ילד/ה</th><th>פרס</th><th>עלות</th><th>פעולה</th></tr></thead><tbody id="adminRedemptionsBody"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>שם הילד/ה</th><th>תאריך ושעה</th><th>פרס</th><th>עלות</th><th>פעולה</th></tr></thead><tbody id="adminRedemptionsBody"></tbody></table></div>
       </div>
     </div>
 
@@ -336,18 +351,29 @@
 
     let state = loadLocalState();
     let selectedEmoji = EMOJIS[0];
+    let selectedAvatarImage = '';
     let selectedColor = COLORS[0];
     let selectedTaskKidIds = new Set();
     let taskFilter = 'all'; // 'all' | 'daily' | 'weekly' — לא נשמר ב-storage
     let pinBuffer = '';
     let toastTimer = null;
 
+    function initTimeSelects() {
+      const startSel = document.getElementById('taskStartTimeSelect');
+      const endSel = document.getElementById('taskEndTimeSelect');
+      const html = TIME_SLOT_OPTIONS.map(t => `<option value="${t}">${t}</option>`).join('');
+      startSel.innerHTML = html;
+      endSel.innerHTML = html;
+      startSel.value = '06:00';
+      endSel.value = '23:59';
+    }
+
     function showToast(msg, type = '') {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.className = `toast show ${type}`;
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
     }
 
     function updateSyncBadge(text, cls = '') {
@@ -428,6 +454,64 @@
       } catch {
         updateSyncBadge('ממתין לחיבור', 'err');
         if (!silent) showToast('שגיאה בטעינה (התור נשמר)');
+      }
+    }
+
+    function compressImageToStaticDataUrl(file, size = 160, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, size, size);
+            const scale = Math.max(size / img.width, size / img.height);
+            const w = img.width * scale;
+            const h = img.height * scale;
+            const x = (size - w) / 2;
+            const y = (size - h) / 2;
+            ctx.drawImage(img, x, y, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleKidAvatarUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        selectedAvatarImage = await compressImageToStaticDataUrl(file, 160, 0.82);
+        renderKidAvatarPreview();
+        showToast('תמונת הפרופיל נטענה (תוצג במקום האייקון)');
+      } catch {
+        showToast('שגיאה בטעינת התמונה');
+      }
+    }
+
+    function clearKidAvatarImage() {
+      selectedAvatarImage = '';
+      const inp = document.getElementById('kidAvatarFileInput');
+      if (inp) inp.value = '';
+      renderKidAvatarPreview();
+      showToast('הוסרה התמונה — יוצג האייקון הנבחר');
+    }
+
+    function renderKidAvatarPreview() {
+      const el = document.getElementById('kidAvatarPreview');
+      if (!el) return;
+      el.style.background = selectedColor;
+      if (selectedAvatarImage) {
+        el.innerHTML = `<img src="${escapeHtml(selectedAvatarImage)}" alt="תצוגה מקדימה" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />`;
+      } else {
+        el.textContent = selectedEmoji;
       }
     }
 
@@ -524,8 +608,10 @@
         </div>
       `).join('') : `<div style="color:var(--muted); text-align:center; padding:18px;">אין משימות הממתינות לאישור כרגע 🎉</div>`;
 
-      document.getElementById('emojiPicker').innerHTML = EMOJIS.map(e => `<button type="button" class="emoji-opt ${e === selectedEmoji ? 'selected' : ''}" onclick="selectedEmoji='${e}';renderAll()">${e}</button>`).join('');
-      document.getElementById('colorPicker').innerHTML = COLORS.map(c => `<button type="button" class="color-opt ${c === selectedColor ? 'selected' : ''}" style="background:${c};" onclick="selectedColor='${c}';renderAll()"></button>`).join('');
+      document.getElementById('emojiPicker').innerHTML = EMOJIS.map(e => `<button type="button" class="emoji-opt ${e === selectedEmoji ? 'selected' : ''}" onclick="selectedEmoji='${e}';renderKidAvatarPreview();renderAll()">${e}</button>`).join('');
+      document.getElementById('colorPicker').innerHTML = COLORS.map(c => `<button type="button" class="color-opt ${c === selectedColor ? 'selected' : ''}" style="background:${c};" onclick="selectedColor='${c}';renderKidAvatarPreview();renderAll()"></button>`).join('');
+      renderKidAvatarPreview();
+
       const rewIcon = document.getElementById('rewardIconInput').value || '🍔';
       document.getElementById('rewardEmojiPicker').innerHTML = REWARD_EMOJIS.map(e => `<button type="button" class="emoji-opt ${e === rewIcon ? 'selected' : ''}" onclick="document.getElementById('rewardIconInput').value='${e}';renderAll()">${e}</button>`).join('');
 
@@ -538,7 +624,13 @@
 
       document.getElementById('adminKidsList').innerHTML = activeKids.map(k => `
         <div class="admin-item">
-          <div style="display:flex; align-items:center; gap:10px;"><div class="lb-avatar" style="background:${k.color};">${k.avatar}</div><div><strong>${escapeHtml(k.name)}</strong> <span style="color:var(--muted); font-size:0.84rem;">(${k.gender === 'girl' ? 'בת' : 'בן'})</span><div style="color:var(--muted); font-size:0.84rem;">ניקוד מצטבר: ${getKidPoints(k.id)}</div></div></div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            ${renderKidAvatarHtml(k, 'lb-avatar', `background:${k.color};`)}
+            <div>
+              <strong>${escapeHtml(k.name)}</strong> <span style="color:var(--muted); font-size:0.84rem;">(${k.gender === 'girl' ? 'בת' : 'בן'})</span>
+              <div style="color:var(--muted); font-size:0.84rem;">ניקוד מצטבר: ${getKidPoints(k.id)}</div>
+            </div>
+          </div>
           <div><button class="btn btn-outline btn-sm" onclick="editKid('${k.id}')">✏️ עריכה</button> <button class="btn btn-danger btn-sm" onclick="deleteKid('${k.id}')">🗑️ מחיקה</button></div>
         </div>
       `).join('');
@@ -593,7 +685,13 @@
       `).join('');
 
       document.getElementById('adminRedemptionsBody').innerHTML = state.redemptions.length ? state.redemptions.map(r => `
-        <tr><td>${formatDateTime(r.redeemedAt)}</td><td><strong>${escapeHtml(r.kidName)}</strong></td><td>${escapeHtml(r.rewardTitle)}</td><td>-${r.cost}</td><td><button class="btn btn-danger btn-sm" onclick="undoRedemption('${r.id}')">↩️ בטל</button></td></tr>
+        <tr>
+          <td><strong>${escapeHtml(r.kidName)}</strong></td>
+          <td>${formatDateTime(r.redeemedAt)}</td>
+          <td>${escapeHtml(r.rewardTitle)}</td>
+          <td>${Math.abs(Number(r.cost || 0))}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="undoRedemption('${r.id}')">↩️ בטל</button></td>
+        </tr>
       `).join('') : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">אין מימושים עדיין</td></tr>`;
 
       const statusLabel = { pending: 'ממתין', approved: 'אושר', rejected: 'נדחה' };
@@ -637,20 +735,34 @@
       let kidObj;
       if (id) {
         kidObj = state.kids.find(x => x.id === id);
-        if (kidObj) { kidObj.name = name; kidObj.gender = gender; kidObj.avatar = selectedEmoji; kidObj.color = selectedColor; }
+        if (kidObj) {
+          kidObj.name = name;
+          kidObj.gender = gender;
+          kidObj.avatar = selectedEmoji;
+          kidObj.avatarImage = selectedAvatarImage || '';
+          kidObj.color = selectedColor;
+        }
       } else {
-        kidObj = { id: uid('kid'), name, gender, avatar: selectedEmoji, color: selectedColor, deleted: false };
+        kidObj = { id: uid('kid'), name, gender, avatar: selectedEmoji, avatarImage: selectedAvatarImage || '', color: selectedColor, deleted: false };
         state.kids.push(kidObj);
       }
       await sendActionAndFeedback({ action: 'upsertKid', item: kidObj });
       resetKidForm(); renderAll(); showToast('נשמר ✓', 'success');
     }
+
     function editKid(id) {
       const k = state.kids.find(x => x.id === id); if (!k) return;
-      document.getElementById('editKidId').value = k.id; document.getElementById('kidNameInput').value = k.name;
+      document.getElementById('editKidId').value = k.id;
+      document.getElementById('kidNameInput').value = k.name;
       document.getElementById('kidGenderInput').value = k.gender === 'girl' ? 'girl' : 'boy';
-      selectedEmoji = k.avatar; selectedColor = k.color; renderAll();
+      selectedEmoji = k.avatar || EMOJIS[0];
+      selectedAvatarImage = k.avatarImage || '';
+      selectedColor = k.color || COLORS[0];
+      const inp = document.getElementById('kidAvatarFileInput');
+      if (inp) inp.value = '';
+      renderAll();
     }
+
     async function deleteKid(id) {
       if (!confirm('להסיר ילד/ה מהרשימה? (ההיסטוריה שלו תישמר בגוגל שיטס)')) return;
       const kid = state.kids.find(k => k.id === id);
@@ -659,7 +771,16 @@
       renderAll();
       showToast('הוסר מהרשימה (ההיסטוריה נשמרה)');
     }
-    function resetKidForm() { document.getElementById('editKidId').value = ''; document.getElementById('kidNameInput').value = ''; document.getElementById('kidGenderInput').value = 'boy'; }
+
+    function resetKidForm() {
+      document.getElementById('editKidId').value = '';
+      document.getElementById('kidNameInput').value = '';
+      document.getElementById('kidGenderInput').value = 'boy';
+      selectedAvatarImage = '';
+      const inp = document.getElementById('kidAvatarFileInput');
+      if (inp) inp.value = '';
+      renderKidAvatarPreview();
+    }
 
     function toggleTaskScopeFields() {
       const s = document.getElementById('taskScopeInput').value;
@@ -687,13 +808,29 @@
 
       const hasTimeRange = document.getElementById('taskHasTimeRange').checked;
       const frequency = document.getElementById('taskFreqInput').value;
-      const rawStart = document.getElementById('taskStartTimeInput').value.trim();
-      const rawEnd = document.getElementById('taskEndTimeInput').value.trim();
-      const startTime = hasTimeRange ? normalizeTimeHHMM(rawStart, '') : '';
-      const endTime = hasTimeRange ? normalizeTimeHHMM(rawEnd, '') : '';
-      if (hasTimeRange && (!startTime || !endTime)) {
-        showToast('הזן שעה תקינה בפורמט 24 שעות HH:MM (למשל 08:30 או 20:00)');
-        return;
+      const startTime = hasTimeRange ? document.getElementById('taskStartTimeSelect').value : '';
+      const endTime = hasTimeRange ? document.getElementById('taskEndTimeSelect').value : '';
+      const startDay = (hasTimeRange && frequency === 'weekly') ? Number(document.getElementById('taskStartDayInput').value) : null;
+      const endDay = (hasTimeRange && frequency === 'weekly') ? Number(document.getElementById('taskEndDayInput').value) : null;
+
+      if (hasTimeRange) {
+        const sMin = parseTimeToMinutes(startTime);
+        const eMin = parseTimeToMinutes(endTime);
+        if (sMin === null || eMin === null) {
+          showToast('בחר שעות תקינות');
+          return;
+        }
+        if (frequency === 'weekly') {
+          const sWeek = startDay * 1440 + sMin;
+          const eWeek = endDay * 1440 + eMin;
+          if (sWeek >= eWeek) {
+            showToast('במשימה שבועית, יום ושעת ההתחלה חייבים להיות לפני יום ושעת הסיום');
+            return;
+          }
+        } else if (sMin >= eMin) {
+          showToast('במשימה יומית, שעת ההתחלה חייבת להיות לפני שעת הסיום');
+          return;
+        }
       }
 
       const p = {
@@ -707,8 +844,8 @@
         frequency,
         recurrence: document.getElementById('taskRecurrenceInput').value,
         hasTimeRange,
-        startDay: (hasTimeRange && frequency === 'weekly') ? Number(document.getElementById('taskStartDayInput').value) : null,
-        endDay: (hasTimeRange && frequency === 'weekly') ? Number(document.getElementById('taskEndDayInput').value) : null,
+        startDay,
+        endDay,
         startTime,
         endTime
       };
@@ -745,8 +882,10 @@
       document.getElementById('taskHasTimeRange').checked = Boolean(t.hasTimeRange);
       document.getElementById('taskStartDayInput').value = t.startDay !== null && t.startDay !== undefined ? String(t.startDay) : '0';
       document.getElementById('taskEndDayInput').value = t.endDay !== null && t.endDay !== undefined ? String(t.endDay) : '6';
-      document.getElementById('taskStartTimeInput').value = t.hasTimeRange ? normalizeTimeHHMM(t.startTime, '00:00') : '';
-      document.getElementById('taskEndTimeInput').value = t.hasTimeRange ? normalizeTimeHHMM(t.endTime, '23:59') : '';
+      const sVal = t.hasTimeRange ? normalizeTimeHHMM(t.startTime, '06:00') : '06:00';
+      const eVal = t.hasTimeRange ? normalizeTimeHHMM(t.endTime, '23:59') : '23:59';
+      document.getElementById('taskStartTimeSelect').value = TIME_SLOT_OPTIONS.includes(sVal) ? sVal : '06:00';
+      document.getElementById('taskEndTimeSelect').value = TIME_SLOT_OPTIONS.includes(eVal) ? eVal : '23:59';
       toggleTaskScopeFields();
       toggleTimeRangeFields();
       renderAll();
@@ -771,8 +910,8 @@
       document.getElementById('taskHasTimeRange').checked = false;
       document.getElementById('taskStartDayInput').value = '0';
       document.getElementById('taskEndDayInput').value = '6';
-      document.getElementById('taskStartTimeInput').value = '';
-      document.getElementById('taskEndTimeInput').value = '';
+      document.getElementById('taskStartTimeSelect').value = '06:00';
+      document.getElementById('taskEndTimeSelect').value = '23:59';
       selectedTaskKidIds = new Set();
       toggleTaskScopeFields();
       toggleTimeRangeFields();
@@ -863,6 +1002,7 @@
       showToast('אופס ✓');
     }
 
+    initTimeSelects();
     window.addEventListener('online', () => pullCloud(true));
     setInterval(() => { if (!document.getElementById('adminMain').classList.contains('hidden')) pullCloud(true); }, 25000);
     updateSyncBadge(getPendingCount() > 0 ? 'ממתין לחיבור' : 'מוכן', getPendingCount() > 0 ? 'err' : '');
