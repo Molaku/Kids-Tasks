@@ -190,7 +190,11 @@
         return;
       }
       try {
-        await flushPendingQueue(state);
+        const flushRes = await flushPendingQueue(state);
+        if (flushRes && Array.isArray(flushRes.conflicts) && flushRes.conflicts.length > 0) {
+          const c = flushRes.conflicts[0];
+          showToast(`המשימה "${c.taskTitle || ''}" כבר נתפסה ע״י ${c.existingBy || 'ילד אחר'}`);
+        }
         const remote = await syncPullState(state);
         if (remote) {
           const { merged } = mergePendingIntoState(remote);
@@ -199,6 +203,10 @@
           }
           state = merged;
           saveLocalState(state);
+          const storageErr = getLastStorageError();
+          if (storageErr && !silent) {
+            showToast('שגיאה בשמירה מקומית במכשיר');
+          }
           updateOfflineBadge();
           if (activeKidId) renderKidView();
           else renderHome();
@@ -314,7 +322,7 @@
       const visible = state.tasks.filter(t => {
         if (t.scope === 'personal') {
           const assigned = getTaskAssignedKidIds(t);
-          if (assigned.length > 0 && !assigned.includes(kid.id)) return false;
+          if (assigned.length === 0 || !assigned.includes(kid.id)) return false;
         }
         const info = getTaskCompletionInfo(t, kid.id);
         if (t.recurrence === 'one_time' && info.doneByThisKid) return false;

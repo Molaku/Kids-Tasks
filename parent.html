@@ -415,14 +415,21 @@
     }
 
     async function sendActionAndFeedback(payload) {
-      saveLocalState(state);
+      const saved = saveLocalState(state);
+      if (!saved) {
+        showToast('שגיאה בשמירה מקומית במכשיר');
+      }
       enqueuePendingAction(payload);
       if (!getEffectiveSheetUrl(state)) {
         updateSyncBadge('מקומי בלבד', '');
         return;
       }
       updateSyncBadge('מסנכרן...', '');
-      const { remaining } = await flushPendingQueue(state);
+      const { remaining, conflicts } = await flushPendingQueue(state);
+      if (Array.isArray(conflicts) && conflicts.length > 0) {
+        const c = conflicts[0];
+        showToast(`קונפליקט: "${c.taskTitle || ''}" כבר נתפס ע״י ${c.existingBy || 'ילד אחר'}`);
+      }
       if (remaining === 0) {
         updateSyncBadge('סונכרן ✓', 'ok');
       } else {
@@ -431,10 +438,14 @@
       }
     }
 
-    async function pushCloud() {
+    async function pushCloud(forceOverwrite = false) {
       if (!getEffectiveSheetUrl(state)) return showToast('הזן כתובת Web App תחילה');
+      if (!forceOverwrite) {
+        const ok = confirm('פעולה זו תדרוס את כל הנתונים בגוגל שיטס בנתונים המקומיים של המכשיר הזה. להמשיך?');
+        if (!ok) return;
+      }
       updateSyncBadge('דוחף...', '');
-      const res = await syncPushState(state);
+      const res = await syncPushState(state, { allowFullOverwrite: true });
       if (res && res.ok) {
         savePendingQueue([]);
         updateSyncBadge('סונכרן ✓', 'ok');
@@ -449,12 +460,17 @@
       if (!getEffectiveSheetUrl(state)) { if (!silent) showToast('אין כתובת Web App'); return; }
       try {
         updateSyncBadge('מסנכרן...', '');
-        await flushPendingQueue(state);
+        const flushRes = await flushPendingQueue(state);
+        if (flushRes && Array.isArray(flushRes.conflicts) && flushRes.conflicts.length > 0) {
+          const c = flushRes.conflicts[0];
+          showToast(`קונפליקט: "${c.taskTitle || ''}" כבר נתפס ע״י ${c.existingBy || 'ילד אחר'}`);
+        }
         const remote = await syncPullState(state);
         if (remote) {
           const { merged } = mergePendingIntoState(remote);
           state = merged;
-          saveLocalState(state);
+          const saved = saveLocalState(state);
+          if (!saved && !silent) showToast('שגיאה בשמירה מקומית במכשיר');
           renderAll();
           updateSyncBadge(getPendingCount() > 0 ? 'ממתין לחיבור' : 'מעודכן ✓', getPendingCount() > 0 ? 'err' : 'ok');
           if (!silent) showToast('הנתונים נטענו מהגיליון ✓', 'success');
@@ -1021,7 +1037,7 @@
           state = normalizeState(JSON.parse(r.result));
           saveLocalState(state);
           savePendingQueue([]);
-          pushCloud();
+          pushCloud(true);
           renderAll();
           showToast('שוחזר ✓', 'success');
         } catch {
@@ -1035,7 +1051,7 @@
       state = getDefaultState();
       saveLocalState(state);
       savePendingQueue([]);
-      await pushCloud();
+      await pushCloud(true);
       renderAll();
       showToast('אופס ✓');
     }

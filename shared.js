@@ -61,6 +61,7 @@ const ENCOURAGING_PHRASES_GIRL = [
 let lastSoundFileIdx = -1;
 let lastPhraseIdx = -1;
 let fallbackAudioCtx = null;
+let lastStorageError = null;
 
 function getTodayKey(date = new Date()) {
   const y = date.getFullYear();
@@ -126,7 +127,7 @@ function normalizeTimeHHMM(timeStr, fallback = '') {
   if (typeof timeStr !== 'string') return fallback;
   const trimmed = timeStr.trim();
 
-  const match = trimmed.match(/^(\d{1,2}):(\d{1,2})(?::\d{1,2})?$/);
+  const match = trimmed.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
   if (match) {
     const h = Math.min(23, Math.max(0, Number(match[1])));
     const m = Math.min(59, Math.max(0, Number(match[2])));
@@ -215,7 +216,7 @@ function getDefaultState() {
       soundEnabled: true
     },
     kids: [
-      { id: 'kid_1', name: 'נועה', gender: 'girl', avatar: '🦊', avatarImage: '', color: '#ec4899', deleted: false },
+      { id: 'kid_1', name: 'נועה', gender: 'girl', avatar: '🦋', avatarImage: '', color: '#ec4899', deleted: false },
       { id: 'kid_2', name: 'אורי', gender: 'boy', avatar: '🦁', avatarImage: '', color: '#3b82f6', deleted: false }
     ],
     tasks: [
@@ -228,7 +229,7 @@ function getDefaultState() {
     ],
     rewards: [
       { id: 'rew_1', title: '30 דקות מסך', description: 'זמן מסך נוסף בתיאום עם ההורים', cost: 40, icon: '🎮' },
-      { id: 'rew_2', title: 'גלידה / קינוח', description: 'קינוח מפנק לבחירתך', cost: 60, icon: '🍦' },
+      { id: 'rew_2', title: 'גלידה / קינוח', description: 'קינוח מפנק לבחירתך', cost: 60, icon: '🍨' },
       { id: 'rew_3', title: 'בחירת הסרט המשפחתי', description: 'מה רואים הערב', cost: 80, icon: '🎬' }
     ],
     redemptions: [],
@@ -290,21 +291,59 @@ function loadLocalState() {
       if (parsed && parsed.settings && Array.isArray(parsed.kids) && Array.isArray(parsed.tasks)) {
         const normalized = normalizeState(parsed);
         if (normalized.tasks.length === 0) normalized.tasks = getDefaultState().tasks;
+        lastStorageError = null;
         return normalized;
       }
     }
   } catch (e) {
+    lastStorageError = { code: 'STATE_READ_ERROR', message: String(e) };
     console.warn('Failed to read localStorage:', e);
   }
   return getDefaultState();
 }
 
-function saveLocalState(s) { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+function saveLocalState(s) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    lastStorageError = null;
+    return true;
+  } catch (e) {
+    lastStorageError = { code: 'STATE_WRITE_ERROR', message: String(e) };
+    console.warn('Failed to save localStorage:', e);
+    return false;
+  }
+}
+
 function loadPendingQueue() {
-  try { const raw = localStorage.getItem(PENDING_KEY); if (raw) { const q = JSON.parse(raw); if (Array.isArray(q)) return q; } } catch (e) {}
+  try {
+    const raw = localStorage.getItem(PENDING_KEY);
+    if (raw) {
+      const q = JSON.parse(raw);
+      if (Array.isArray(q)) {
+        lastStorageError = null;
+        return q;
+      }
+    }
+  } catch (e) {
+    lastStorageError = { code: 'QUEUE_READ_ERROR', message: String(e) };
+    console.warn('Failed to read pending queue:', e);
+  }
   return [];
 }
-function savePendingQueue(q) { localStorage.setItem(PENDING_KEY, JSON.stringify(q)); }
+
+function savePendingQueue(q) {
+  try {
+    localStorage.setItem(PENDING_KEY, JSON.stringify(q));
+    lastStorageError = null;
+    return true;
+  } catch (e) {
+    lastStorageError = { code: 'QUEUE_WRITE_ERROR', message: String(e) };
+    console.warn('Failed to save pending queue:', e);
+    return false;
+  }
+}
+
+function getLastStorageError() { return lastStorageError; }
 function getPendingCount() { return loadPendingQueue().length; }
 
 function enqueuePendingAction(actionPayload) {
@@ -414,21 +453,47 @@ async function syncSendAction(s, payload) {
 
 async function flushPendingQueue(s) {
   const q = loadPendingQueue();
-  if (q.length === 0) return { flushed: 0, remaining: 0 };
-  let flushed = 0; const remaining = [];
+  if (q.length === 0) return { flushed: 0, remaining: 0, conflicts: [] };
+  let flushed = 0;
+  const remaining = [];
+  const conflicts = [];
+
   for (const act of q) {
     const res = await syncSendAction(s, act);
-    if (res && (res.ok || res.conflict)) flushed++; else remaining.push(act);
+    if (res && res.ok) {
+      flushed++;
+    } else if (res && res.conflict) {
+      const logId = act && act.item && act.item.id ? act.item.id : null;
+      if (s && Array.isArray(s.logs) && logId) {
+        s.logs = s.logs.filter(l => l.id !== logId);
+        saveLocalState(s);
+      }
+      conflicts.push({
+        action: act.action,
+        logId,
+        taskId: act.item && act.item.taskId ? act.item.taskId : null,
+        taskTitle: act.item && act.item.taskTitle ? act.item.taskTitle : '',
+        kidName: act.item && act.item.kidName ? act.item.kidName : '',
+        existingBy: res.existingBy || ''
+      });
+    } else {
+      remaining.push(act);
+    }
   }
+
   savePendingQueue(remaining);
-  return { flushed, remaining: remaining.length };
+  return { flushed, remaining: remaining.length, conflicts };
 }
 
-async function syncPushState(s) {
+async function syncPushState(s, options = {}) {
   const url = getEffectiveSheetUrl(s);
   if (!url) return { ok: false, skipped: true };
   try {
-    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(s) });
+    const payload = {
+      ...s,
+      allowFullOverwrite: Boolean(options && options.allowFullOverwrite)
+    };
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
     const text = await res.text();
     return text ? JSON.parse(text) : { ok: false };
   } catch (err) { return { ok: false, error: String(err) }; }
@@ -473,7 +538,6 @@ function playFallbackChime() {
 }
 
 function playRandomCelebrationSound(soundEnabled = true, gender = 'boy') {
-  if (soundEnabled === false) return;
   const rawList = gender === 'girl' ? SOUND_FILES_GIRL : SOUND_FILES_BOY;
   const list = rawList.filter(f => !missingSoundFiles.has(f));
   if (!list || list.length === 0) { playFallbackChime(); return; }
