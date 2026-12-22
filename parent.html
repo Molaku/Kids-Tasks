@@ -15,7 +15,7 @@
       --shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.08); --radius: 20px;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: 'Rubik', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+    body { margin: 0; font-family: 'Rubik', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 48px; }
     .topbar {
       background: #0f172a; color: #fff; padding: 14px 20px;
       display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -25,43 +25,45 @@
     .section-title { font-size: 1.2rem; font-weight: 800; margin: 0 0 14px; }
     .btn {
       border: none; border-radius: 12px; padding: 10px 16px; font-family: inherit;
-      font-size: 0.95rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 42px;
+      font-size: 0.95rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px;
     }
     .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; }
     .btn-success { background: var(--success); color: #fff; }
     .btn-outline { background: #fff; color: #334155; border: 2px solid #cbd5e1; }
     .btn-danger { background: #fee2e2; color: #b91c1c; }
     .btn-ghost { background: #e2e8f0; color: #334155; }
-    .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 0.88rem; }
+    .btn-sm { min-height: 38px; padding: 6px 12px; font-size: 0.88rem; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
-    .tab-btn { padding: 11px 16px; border-radius: 12px; border: 2px solid #cbd5e1; background: #fff; font-family: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; position: relative; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+    .tab-btn { padding: 11px 16px; border-radius: 12px; border: 2px solid #cbd5e1; background: #fff; font-family: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; position: relative; min-height: 44px; }
     .tab-btn.active { background: #0f172a; border-color: #0f172a; color: #fff; }
     .tab-badge { display: inline-block; background: #ef4444; color: #fff; border-radius: 999px; font-size: 0.72rem; padding: 1px 7px; margin-right: 4px; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
-    .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .filter-btn { padding: 7px 14px; border-radius: 999px; border: 2px solid #cbd5e1; background: #fff; font-family: inherit; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+    .filter-btn { padding: 7px 14px; border-radius: 999px; border: 2px solid #cbd5e1; background: #fff; font-family: inherit; font-weight: 700; cursor: pointer; font-size: 0.9rem; min-height: 38px; }
     .filter-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
-    .filter-select { padding: 7px 12px; border-radius: 999px; border: 2px solid #cbd5e1; background: #fff; font-family: inherit; font-weight: 700; font-size: 0.9rem; }
+    .filter-select { padding: 7px 12px; border-radius: 999px; border: 2px solid #cbd5e1; background: #fff; font-family: inherit; font-weight: 700; font-size: 0.9rem; min-height: 38px; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
-    .field label { display: block; font-size: 0.86rem; font-weight: 700; margin-bottom: 5px; color: #334155; }
-    .field input, .field select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 2px solid #cbd5e1; font-family: inherit; font-size: 0.96rem; background: #fff; }
+    .field label { display: block; font-size: 0.88rem; font-weight: 700; margin-bottom: 5px; color: #334155; }
+    .field input, .field select { width: 100%; padding: 11px 12px; border-radius: 10px; border: 2px solid #cbd5e1; font-family: inherit; font-size: 1rem; background: #fff; min-height: 44px; }
     .checkbox-grid { display: flex; gap: 10px; flex-wrap: wrap; padding: 8px 0; }
     .checkbox-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px;
+      display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; min-height: 44px;
       border-radius: 12px; border: 2px solid #cbd5e1; background: #f8fafc; cursor: pointer; font-weight: 700;
     }
     .picker-row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .emoji-opt { width: 42px; height: 42px; border-radius: 10px; border: 2px solid #e2e8f0; background: #fff; font-size: 22px; cursor: pointer; display: grid; place-items: center; }
+    .emoji-opt { width: 46px; height: 46px; border-radius: 12px; border: 2px solid #e2e8f0; background: #fff; font-size: 22px; cursor: pointer; display: grid; place-items: center; }
     .emoji-opt.selected { border-color: var(--primary); background: #dbeafe; }
-    .color-opt { width: 36px; height: 36px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+    .color-opt { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
     .color-opt.selected { border-color: #0f172a; }
     .avatar-upload-box { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px; border: 2px dashed #cbd5e1; border-radius: 14px; background: #f8fafc; }
     .admin-list { display: flex; flex-direction: column; gap: 10px; }
     .admin-item { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .admin-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .form-actions { display: flex; gap: 10px; flex-wrap: wrap; }
     .lb-avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; flex-shrink: 0; overflow: hidden; }
-    .table-wrap { overflow-x: auto; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
     th, td { padding: 10px; text-align: right; border-bottom: 1px solid #e2e8f0; }
     th { background: #f1f5f9; }
@@ -72,20 +74,30 @@
     .sync-status { font-size: 0.85rem; font-weight: 700; padding: 5px 12px; border-radius: 999px; background: #e2e8f0; color: #334155; }
     .sync-status.ok { background: #dcfce7; color: #166534; }
     .sync-status.err { background: #fee2e2; color: #b91c1c; }
-    .pin-gate { max-width: 360px; margin: 70px auto; background: #fff; border-radius: 24px; padding: 26px; box-shadow: var(--shadow); text-align: center; }
+    .pin-gate { max-width: 360px; margin: 50px auto; background: #fff; border-radius: 24px; padding: 26px; box-shadow: var(--shadow); text-align: center; }
     .pin-display { font-size: 2rem; letter-spacing: 12px; background: #f1f5f9; border-radius: 12px; padding: 12px; margin: 14px 0; min-height: 58px; font-weight: 800; }
     .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .key-btn { height: 56px; border-radius: 14px; border: none; background: #f1f5f9; font-family: inherit; font-size: 1.4rem; font-weight: 700; cursor: pointer; }
-    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px); background: #0f172a; color: #fff; padding: 12px 22px; border-radius: 999px; font-weight: 700; z-index: 300; transition: transform 0.25s ease; }
+    .key-btn { height: 58px; border-radius: 14px; border: none; background: #f1f5f9; font-family: inherit; font-size: 1.4rem; font-weight: 700; cursor: pointer; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(120px); background: #0f172a; color: #fff; padding: 12px 22px; border-radius: 999px; font-weight: 700; z-index: 300; transition: transform 0.25s ease; max-width: calc(100vw - 24px); text-align: center; }
     .toast.show { transform: translateX(-50%) translateY(0); }
     .toast.success { background: var(--success); }
     .hidden { display: none !important; }
+
+    @media (max-width: 640px) {
+      .container { padding: 14px 12px; }
+      .card { padding: 16px; border-radius: 16px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .admin-item { flex-direction: column; align-items: stretch; }
+      .admin-actions .btn, .form-actions .btn { flex: 1 1 auto; }
+      .checkbox-grid { display: grid; grid-template-columns: 1fr 1fr; }
+      .checkbox-pill { width: 100%; justify-content: flex-start; }
+    }
   </style>
 </head>
 <body>
 
   <header class="topbar">
-    <div style="font-size:1.25rem; font-weight:800;">⚙️ כוכבי הבית — ממשק הורים</div>
+    <div style="font-size:1.2rem; font-weight:800;">⚙️ כוכבי הבית — ממשק הורים</div>
     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
       <span id="sheetSyncStatus" class="sync-status">לא מחובר</span>
       <a class="btn btn-ghost btn-sm" href="index.html" style="text-decoration:none;">👧 לממשק הילדים</a>
@@ -163,8 +175,10 @@
           </div>
 
           <div class="field" style="margin-bottom:14px;"><label>צבע</label><div id="colorPicker" class="picker-row"></div></div>
-          <button type="submit" class="btn btn-primary">שמור ילד/ה</button>
-          <button type="button" class="btn btn-ghost" onclick="resetKidForm()">נקה</button>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">שמור ילד/ה</button>
+            <button type="button" class="btn btn-ghost" onclick="resetKidForm()">נקה</button>
+          </div>
         </form>
       </div>
       <div class="card"><h3 class="section-title">רשימת הילדים</h3><div id="adminKidsList" class="admin-list"></div></div>
@@ -256,8 +270,10 @@
           </div>
 
           <div class="field" style="margin-bottom:14px;"><label>תיאור קצר</label><input type="text" id="taskDescInput" /></div>
-          <button type="submit" class="btn btn-primary">שמור משימה</button>
-          <button type="button" class="btn btn-ghost" onclick="resetTaskForm()">נקה</button>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">שמור משימה</button>
+            <button type="button" class="btn btn-ghost" onclick="resetTaskForm()">נקה</button>
+          </div>
         </form>
       </div>
       <div class="card">
@@ -284,12 +300,14 @@
           <div class="form-grid">
             <div class="field"><label>שם הפרס</label><input type="text" id="rewardTitleInput" required /></div>
             <div class="field"><label>מחיר (נקודות)</label><input type="number" id="rewardCostInput" min="1" value="50" required /></div>
-            <div class="field"><label>אייקון נבחר</label><input type="text" id="rewardIconInput" value="🍔" readonly style="text-align:center; font-size:1.4rem;" /></div>
+            <div class="field"><label>אייקון נבחר</label><input type="text" id="rewardIconInput" value="🍦" readonly style="text-align:center; font-size:1.4rem;" /></div>
           </div>
           <div class="field" style="margin-bottom:12px;"><label>בחר אימוג׳י</label><div id="rewardEmojiPicker" class="picker-row"></div></div>
           <div class="field" style="margin-bottom:14px;"><label>תיאור קצר</label><input type="text" id="rewardDescInput" /></div>
-          <button type="submit" class="btn btn-primary">שמור פרס</button>
-          <button type="button" class="btn btn-ghost" onclick="resetRewardForm()">נקה</button>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">שמור פרס</button>
+            <button type="button" class="btn btn-ghost" onclick="resetRewardForm()">נקה</button>
+          </div>
         </form>
       </div>
       <div class="card"><h3 class="section-title">פרסים בחנות</h3><div id="adminRewardsList" class="admin-list"></div></div>
@@ -310,14 +328,14 @@
       <div class="card">
         <h3 class="section-title">☁️ סנכרון מול Google Sheets</h3>
         <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">החיבור מוגדר קבוע בקובץ <code>shared.js</code>. כאן ניתן לסנכרן ידנית בכל רגע:</p>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <div class="form-actions">
           <button class="btn btn-outline" onclick="pullCloud()">⬇️ משוך מהגיליון</button>
           <button class="btn btn-outline" onclick="pushCloud()">⬆️ דחוף הכל לגיליון</button>
         </div>
       </div>
       <div class="card">
         <h3 class="section-title">🔊 בדיקת והשמעת קובץ צליל (MP3 / WAV)</h3>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <div class="form-actions" style="align-items:center;">
           <input type="file" id="soundTestFileInput" accept=".mp3,.wav,audio/*" onchange="previewSoundFile(event)" />
           <button type="button" class="btn btn-primary btn-sm" onclick="playPreviewAudio()">▶️ השמע קובץ נבחר</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="playRandomCelebrationSound(true)">🎲 השמע צליל אקראי</button>
@@ -327,15 +345,17 @@
       <div class="card">
         <h3 class="section-title">🔐 שינוי קוד PIN</h3>
         <form onsubmit="changePin(event)" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
-          <div class="field" style="max-width:200px;"><label>PIN חדש</label><input type="text" id="newPinInput" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" required /></div>
+          <div class="field" style="max-width:200px; flex:1 1 160px;"><label>PIN חדש</label><input type="text" id="newPinInput" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" required /></div>
           <button type="submit" class="btn btn-primary">עדכן</button>
         </form>
       </div>
       <div class="card">
         <h3 class="section-title">💾 גיבוי ושחזור</h3>
-        <button class="btn btn-outline" onclick="exportData()">⬇️ ייצוא JSON</button>
-        <label class="btn btn-outline" style="cursor:pointer;">⬆️ ייבוא JSON<input type="file" accept=".json" style="display:none;" onchange="importData(event)" /></label>
-        <button class="btn btn-danger" onclick="resetAll()">🗑️ איפוס מלא</button>
+        <div class="form-actions">
+          <button class="btn btn-outline" onclick="exportData()">⬇️ ייצוא JSON</button>
+          <label class="btn btn-outline" style="cursor:pointer;">⬆️ ייבוא JSON<input type="file" accept=".json" style="display:none;" onchange="importData(event)" /></label>
+          <button class="btn btn-danger" onclick="resetAll()">🗑️ איפוס מלא</button>
+        </div>
       </div>
     </div>
   </main>
@@ -346,8 +366,8 @@
   <script>
     const EMOJIS = ['🦁', '🐯', '🐻', '🦊', '🐼', '🐶', '🐱', '🚀', '🌟', '⚽', '🎨', '🦄'];
     const REWARD_EMOJIS = [
-      '🍔', '🎮', '🎬', '🍕', '🍩', '🍦', '🧁', '🍰', '🍪',
-      '🎂', '🧸', '🍫', '🎁', '🪁', '🎨', '📚', '🎧', '⚽',
+      '🍦', '🎮', '🎬', '🍕', '🍰', '🍔', '🧸', '🥞', '🍩',
+      '🎂', '🫧', '🍟', '🎁', '🪁', '🎨', '📚', '🎧', '⚽',
       '🏀', '🚲', '🛴', '🎯', '🧩', '🎲', '🎟️', '🎪', '🏅',
       '🏄', '🎈', '🎤', '🎵', '💎', '👑', '🏆', '⭐', '💰'
     ];
@@ -358,7 +378,7 @@
     let selectedAvatarImage = '';
     let selectedColor = COLORS[0];
     let selectedTaskKidIds = new Set();
-    let taskFilter = 'all'; // 'all' | 'daily' | 'weekly' — לא נשמר ב-storage
+    let taskFilter = 'all';
     let taskKidFilter = 'all';
     let pinBuffer = '';
     let toastTimer = null;
@@ -388,9 +408,7 @@
       el.className = `sync-status ${cls}`;
     }
 
-    function getActiveKids() {
-      return state.kids.filter(k => !k.deleted);
-    }
+    function getActiveKids() { return state.kids.filter(k => !k.deleted); }
 
     function getOrderedTasksForParent() {
       return [...state.tasks].sort((a, b) => {
@@ -416,9 +434,7 @@
 
     async function sendActionAndFeedback(payload) {
       const saved = saveLocalState(state);
-      if (!saved) {
-        showToast('שגיאה בשמירה מקומית במכשיר');
-      }
+      if (!saved) showToast('שגיאה בשמירה מקומית במכשיר');
       enqueuePendingAction(payload);
       if (!getEffectiveSheetUrl(state)) {
         updateSyncBadge('מקומי בלבד', '');
@@ -637,7 +653,7 @@
             <span style="color:#b45309; font-weight:700;">(⭐ +${l.points})</span>
             <div style="color:var(--muted); font-size:0.82rem;">סומן ב: ${formatDateTime(l.completedAt)}</div>
           </div>
-          <div style="display:flex; gap:8px;">
+          <div class="admin-actions">
             <button class="btn btn-success btn-sm" onclick="approveLog('${l.id}')">✓ אשר ותן ניקוד</button>
             <button class="btn btn-danger btn-sm" onclick="rejectLog('${l.id}')">✕ דחה (החזר לילד)</button>
           </div>
@@ -648,7 +664,7 @@
       document.getElementById('colorPicker').innerHTML = COLORS.map(c => `<button type="button" class="color-opt ${c === selectedColor ? 'selected' : ''}" style="background:${c};" onclick="selectedColor='${c}';renderKidAvatarPreview();renderAll()"></button>`).join('');
       renderKidAvatarPreview();
 
-      const rewIcon = document.getElementById('rewardIconInput').value || '🍔';
+      const rewIcon = document.getElementById('rewardIconInput').value || '🍦';
       document.getElementById('rewardEmojiPicker').innerHTML = REWARD_EMOJIS.map(e => `<button type="button" class="emoji-opt ${e === rewIcon ? 'selected' : ''}" onclick="document.getElementById('rewardIconInput').value='${e}';renderAll()">${e}</button>`).join('');
 
       document.getElementById('taskKidsCheckboxes').innerHTML = activeKids.map(k => `
@@ -667,7 +683,7 @@
               <div style="color:var(--muted); font-size:0.84rem;">ניקוד מצטבר: ${getKidPoints(k.id)}</div>
             </div>
           </div>
-          <div><button class="btn btn-outline btn-sm" onclick="editKid('${k.id}')">✏️ עריכה</button> <button class="btn btn-danger btn-sm" onclick="deleteKid('${k.id}')">🗑️ מחיקה</button></div>
+          <div class="admin-actions"><button class="btn btn-outline btn-sm" onclick="editKid('${k.id}')">✏️ עריכה</button> <button class="btn btn-danger btn-sm" onclick="deleteKid('${k.id}')">🗑️ מחיקה</button></div>
         </div>
       `).join('');
 
@@ -707,7 +723,7 @@
               <div style="color:var(--muted); font-size:0.84rem;">${escapeHtml(scopeTxt)} • ${t.frequency === 'weekly' ? 'שבועית' : 'יומית'} • ${recTxt}${escapeHtml(timeTxt)}</div>
               ${descHtml}
             </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <div class="admin-actions">
               <button class="btn btn-ghost btn-sm" ${isFirst ? 'disabled' : ''} onclick="moveTaskOrder('${t.id}', -1)" title="העלה למעלה">⬆️</button>
               <button class="btn btn-ghost btn-sm" ${isLast ? 'disabled' : ''} onclick="moveTaskOrder('${t.id}', 1)" title="הורד למטה">⬇️</button>
               <button class="btn btn-outline btn-sm" onclick="editTask('${t.id}')">✏️ עריכה</button>
@@ -718,24 +734,24 @@
       }).join('') : `<div style="color:var(--muted); text-align:center; padding:18px;">אין משימות בסינון הנוכחי.</div>`;
 
       document.getElementById('adminRewardsList').innerHTML = state.rewards.map(r => {
-          const descHtml = r.description
-            ? `<div style="color:#475569; font-size:0.84rem; margin-top:3px;">📝 ${escapeHtml(r.description)}</div>`
-            : '';
-          return `
-            <div class="admin-item">
-              <div style="display:flex; align-items:center; gap:10px;">
-                <div style="font-size:28px;">${escapeHtml(r.icon || '🎁')}</div>
-                <div>
-                  <strong>${escapeHtml(r.title)}</strong> <span style="color:#b45309;">(⭐ ${r.cost})</span>
-                  ${descHtml}
-                </div>
-              </div>
+        const descHtml = r.description
+          ? `<div style="color:#475569; font-size:0.84rem; margin-top:3px;">📝 ${escapeHtml(r.description)}</div>`
+          : '';
+        return `
+          <div class="admin-item">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div style="font-size:28px;">${escapeHtml(r.icon || '🎁')}</div>
               <div>
-                <button class="btn btn-outline btn-sm" onclick="editReward('${r.id}')">✏️ עריכה</button>
-                <button class="btn btn-danger btn-sm" onclick="deleteReward('${r.id}')">🗑️ מחיקה</button>
+                <strong>${escapeHtml(r.title)}</strong> <span style="color:#b45309;">(⭐ ${r.cost})</span>
+                ${descHtml}
               </div>
             </div>
-          `;
+            <div class="admin-actions">
+              <button class="btn btn-outline btn-sm" onclick="editReward('${r.id}')">✏️ עריכה</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteReward('${r.id}')">🗑️ מחיקה</button>
+            </div>
+          </div>
+        `;
       }).join('');
 
       document.getElementById('adminRedemptionsBody').innerHTML = state.redemptions.length ? state.redemptions.map(r => `
@@ -815,6 +831,7 @@
       const inp = document.getElementById('kidAvatarFileInput');
       if (inp) inp.value = '';
       renderAll();
+      document.getElementById('kidFormTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     async function deleteKid(id) {
@@ -943,6 +960,7 @@
       toggleTaskScopeFields();
       toggleTimeRangeFields();
       renderAll();
+      document.getElementById('taskFormTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     async function deleteTask(id) {
@@ -996,6 +1014,7 @@
       document.getElementById('editRewardId').value = r.id; document.getElementById('rewardTitleInput').value = r.title;
       document.getElementById('rewardDescInput').value = r.description || ''; document.getElementById('rewardCostInput').value = r.cost;
       document.getElementById('rewardIconInput').value = r.icon || '🎁'; renderAll();
+      document.getElementById('rewardFormTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     async function deleteReward(id) {
       if (!confirm('למחוק פרס?')) return;
@@ -1003,7 +1022,7 @@
       await sendActionAndFeedback({ action: 'deleteReward', id });
       renderAll();
     }
-    function resetRewardForm() { document.getElementById('editRewardId').value = ''; document.getElementById('rewardTitleInput').value = ''; document.getElementById('rewardDescInput').value = ''; document.getElementById('rewardCostInput').value = 50; document.getElementById('rewardIconInput').value = '🍔'; renderAll(); }
+    function resetRewardForm() { document.getElementById('editRewardId').value = ''; document.getElementById('rewardTitleInput').value = ''; document.getElementById('rewardDescInput').value = ''; document.getElementById('rewardCostInput').value = 50; document.getElementById('rewardIconInput').value = '🍦'; renderAll(); }
 
     async function undoLog(id) {
       if (!confirm('למחוק רשומה זו?')) return;
@@ -1058,8 +1077,16 @@
 
     initTimeSelects();
     window.addEventListener('online', () => pullCloud(true));
-    setInterval(() => { if (!document.getElementById('adminMain').classList.contains('hidden')) pullCloud(true); }, 25000);
-    updateSyncBadge(getPendingCount() > 0 ? 'ממתין לחיבור' : 'מוכן', getPendingCount() > 0 ? 'err' : '');
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !document.getElementById('adminMain').classList.contains('hidden')) {
+        pullCloud(true);
+      }
+    });
+    setInterval(() => {
+      if (!document.getElementById('adminMain').classList.contains('hidden') && document.visibilityState === 'visible') {
+        pullCloud(true);
+      }
+    }, 30000);
   </script>
 </body>
 </html>

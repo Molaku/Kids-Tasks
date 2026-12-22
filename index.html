@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#f59e0b" />
   <title>כוכבי הבית - ממשק ילדים</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -19,8 +20,8 @@
       --radius: 22px;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-    body { margin: 0; font-family: 'Rubik', system-ui, sans-serif; background: var(--bg-gradient); background-attachment: fixed; color: var(--text); min-height: 100vh; padding-bottom: 40px; }
-    .topbar { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,0.9); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(148,163,184,0.2); padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    body { margin: 0; font-family: 'Rubik', system-ui, sans-serif; background: var(--bg-gradient); background-attachment: fixed; color: var(--text); min-height: 100vh; padding-bottom: 48px; }
+    .topbar { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(148,163,184,0.2); padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
     .brand-icon { width: 44px; height: 44px; border-radius: 14px; background: linear-gradient(135deg, #f59e0b, #f97316); display: grid; place-items: center; font-size: 24px; box-shadow: 0 4px 12px rgba(245,158,11,0.35); }
     .brand-title { font-size: 1.3rem; font-weight: 800; color: #0f172a; line-height: 1.1; }
@@ -28,13 +29,14 @@
     .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .offline-pill { display: none; align-items: center; gap: 5px; background: #fee2e2; color: #991b1b; padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
     .offline-pill.show { display: inline-flex; }
-    .btn { border: none; border-radius: 14px; padding: 12px 18px; font-family: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; transition: transform 0.12s ease; }
+    .btn { border: none; border-radius: 14px; padding: 12px 18px; font-family: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; transition: transform 0.12s ease, opacity 0.15s ease; }
     .btn:active { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
     .btn-sm { min-height: 38px; padding: 7px 13px; font-size: 0.9rem; border-radius: 11px; }
     .btn-success { background: linear-gradient(135deg, var(--success), var(--success-dark)); color: #fff; }
     .btn-warning { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #451a03; }
     .btn-ghost { background: #f1f5f9; color: #334155; }
-    .container { max-width: 1080px; margin: 0 auto; padding: 20px 16px; }
+    .container { max-width: 1160px; margin: 0 auto; padding: 20px 18px; }
     .screen { display: none; animation: fadeIn 0.22s ease; }
     .screen.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
@@ -49,14 +51,17 @@
     .kid-points-pill { display: inline-flex; align-items: center; gap: 6px; background: #fef3c7; color: #92400e; padding: 6px 14px; border-radius: 999px; font-weight: 700; }
     .card { background: var(--card); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); margin-bottom: 20px; }
     .section-title { font-size: 1.25rem; font-weight: 800; margin: 0 0 14px; display: flex; align-items: center; gap: 8px; }
-    .kid-header { background: var(--card); border-radius: 26px; padding: 20px; box-shadow: var(--shadow); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+    .kid-header { background: var(--card); border-radius: 26px; padding: 20px; box-shadow: var(--shadow); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
     .kid-header-info { display: flex; align-items: center; gap: 16px; }
     .kid-avatar-sm { width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; font-size: 36px; flex-shrink: 0; overflow: hidden; }
-    .kid-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+    .kid-stats { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .stat-box { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 10px 18px; text-align: center; min-width: 110px; }
     .stat-val { font-size: 1.5rem; font-weight: 800; color: var(--primary-dark); }
     .stat-lbl { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
-    .tasks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .toolbar-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .chip-toggle { border: 2px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px; padding: 8px 14px; font-family: inherit; font-weight: 700; cursor: pointer; min-height: 40px; }
+    .chip-toggle.active { background: #0f172a; border-color: #0f172a; color: #fff; }
+    .tasks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
     .task-card { background: var(--card); border-radius: 22px; padding: 18px; box-shadow: var(--shadow); border: 3px solid #f1f5f9; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
     .task-card.done { background: #f0fdf4; border-color: #86efac; }
     .task-card.pending { background: #fffbeb; border-color: #fcd34d; }
@@ -92,12 +97,25 @@
     .lb-avatar { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; flex-shrink: 0; overflow: hidden; }
     .lb-name { font-size: 1.15rem; font-weight: 800; flex: 1; }
     .lb-score { font-size: 1.25rem; font-weight: 800; color: #b45309; }
-    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px); background: #0f172a; color: #fff; padding: 14px 24px; border-radius: 999px; font-weight: 700; font-size: 1rem; z-index: 300; transition: transform 0.25s ease; pointer-events: none; text-align: center; }
+    .undo-bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(140px); background: #0f172a; color: #fff; padding: 12px 18px; border-radius: 18px; box-shadow: 0 14px 30px rgba(15,23,42,0.28); display: flex; align-items: center; gap: 12px; z-index: 320; transition: transform 0.22s ease; max-width: calc(100vw - 24px); }
+    .undo-bar.show { transform: translateX(-50%) translateY(0); }
+    .undo-btn { background: #fbbf24; color: #451a03; border: none; border-radius: 11px; padding: 8px 14px; font-family: inherit; font-weight: 800; cursor: pointer; min-height: 38px; white-space: nowrap; }
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(140px); background: #0f172a; color: #fff; padding: 14px 24px; border-radius: 999px; font-weight: 700; font-size: 1rem; z-index: 300; transition: transform 0.25s ease; pointer-events: none; text-align: center; max-width: calc(100vw - 24px); }
     .toast.show { transform: translateX(-50%) translateY(0); }
     .toast.success { background: var(--success-dark); }
     .empty-state { text-align: center; padding: 32px 20px; color: var(--muted); }
     .confetti-piece { position: fixed; width: 10px; height: 10px; top: -10px; z-index: 250; pointer-events: none; border-radius: 3px; animation: fall 1.6s linear forwards; }
     @keyframes fall { to { transform: translateY(105vh) rotate(720deg); opacity: 0; } }
+
+    @media (orientation: landscape) and (min-width: 768px) {
+      .container { max-width: 1280px; padding: 18px 24px; }
+      .kids-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+      .tasks-grid { grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); }
+    }
+    @media (display-mode: standalone) {
+      .topbar { padding-top: max(12px, env(safe-area-inset-top)); }
+      body { padding-bottom: max(48px, env(safe-area-inset-bottom)); }
+    }
   </style>
 </head>
 <body>
@@ -136,8 +154,12 @@
           </div>
         </div>
         <div class="kid-stats">
-          <div class="stat-box"><div class="stat-val" id="kidStatTotal">0</div><div class="stat-lbl">ניקוד מצטבר</div></div>
+          <div class="stat-box"><div class="stat-val" id="kidStatTotal">0</div><div class="stat-lbl">ניקוד מצטבר</div></div>          
         </div>
+      </div>
+
+      <div class="toolbar-row">
+        <button id="toggleOpenOnlyBtn" class="chip-toggle" onclick="toggleOpenOnly()">הצג רק משימות פתוחות</button>
       </div>
 
       <h3 class="section-title">☀️ משימות יומיות</h3>
@@ -159,13 +181,24 @@
     </section>
   </main>
 
+  <div id="undoBar" class="undo-bar" role="status" aria-live="polite">
+    <span id="undoText">נשלח לאישור הורה</span>
+    <button class="undo-btn" onclick="undoGraceCompletion()">בטל (<span id="undoCountdown">5</span>s)</button>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script src="shared.js"></script>
   <script>
+    const UNDO_GRACE_MS = 5000;
+    const inflightTaskKeys = new Set();
     let state = loadLocalState();
     let activeKidId = null;
+    let showOpenOnly = false;
     let toastTimer = null;
+    let graceTimer = null;
+    let graceCountdownInterval = null;
+    let pendingGrace = null; // { logId, taskId, kidId, taskTitle, isFirstCome, expiresAt }
 
     function showToast(msg, type = '') {
       const el = document.getElementById('toast');
@@ -200,6 +233,14 @@
           const { merged } = mergePendingIntoState(remote);
           if (!merged.tasks || merged.tasks.length === 0) {
             merged.tasks = getDefaultState().tasks;
+          }
+          // Preserve active grace-period optimistic log if not yet committed
+          if (pendingGrace) {
+            const exists = merged.logs.some(l => l.id === pendingGrace.logId);
+            if (!exists) {
+              const localLog = state.logs.find(l => l.id === pendingGrace.logId);
+              if (localLog) merged.logs.unshift(localLog);
+            }
           }
           state = merged;
           saveLocalState(state);
@@ -290,8 +331,19 @@
     }
 
     function goHome() { activeKidId = null; renderHome(); showScreen('screen-home'); }
-    function openKid(id) { activeKidId = id; renderKidView(); showScreen('screen-kid'); }
+    function openKid(id) {
+      activeKidId = id;
+      renderKidView();
+      showScreen('screen-kid');
+      refreshFromCloud(true);
+    }
     function showLeaderboard() { renderLeaderboard(); showScreen('screen-leaderboard'); }
+
+    function toggleOpenOnly() {
+      showOpenOnly = !showOpenOnly;
+      document.getElementById('toggleOpenOnlyBtn').classList.toggle('active', showOpenOnly);
+      renderKidView();
+    }
 
     function renderHome() {
       const kids = getActiveKids();
@@ -327,6 +379,11 @@
         const info = getTaskCompletionInfo(t, kid.id);
         if (t.recurrence === 'one_time' && info.doneByThisKid) return false;
         if (t.recurrence === 'one_time' && t.scope === 'shared' && t.sharedMode === 'first_come' && info.anyDoneOrPending && !info.pendingByThisKid) return false;
+        if (showOpenOnly) {
+          if (info.doneByThisKid || info.pendingByThisKid || info.lockedByOther) return false;
+          const tStatus = getTaskTimeStatus(t);
+          if (tStatus.hasRange && (tStatus.isExpired || tStatus.state === 'upcoming')) return false;
+        }
         return true;
       });
 
@@ -367,6 +424,9 @@
       const isPending = Boolean(pendingByThisKid);
       const isLockedOther = Boolean(lockedByOther && !isDone && !isPending);
       const tStatus = getTaskTimeStatus(task);
+      const inflightKey = `${task.id}::${getPeriodKey(task.frequency)}`;
+      const isInflight = inflightTaskKeys.has(inflightKey);
+      const isInGrace = Boolean(pendingGrace && pendingGrace.logId === (pendingByThisKid && pendingByThisKid.id));
 
       const isExpired = !isDone && !isPending && !isLockedOther && Boolean(tStatus.hasRange && tStatus.isExpired);
       const isUpcoming = !isDone && !isPending && !isLockedOther && !isExpired && Boolean(tStatus.hasRange && tStatus.state === 'upcoming');
@@ -389,10 +449,12 @@
 
       let actionBtn = '';
       if (isDone) actionBtn = `<button class="btn task-action-btn completed" disabled>✅ אושר! כל הכבוד (+${task.points})</button>`;
+      else if (isInGrace) actionBtn = `<button class="btn task-action-btn pending" disabled>⏳ ממתין 5 שניות לפני שליחה...</button>`;
       else if (isPending) actionBtn = `<button class="btn task-action-btn pending" disabled>⏳ ממתין לאישור הורה</button>`;
       else if (isLockedOther) actionBtn = `<button class="btn task-action-btn locked" disabled>🔒 בוצע ע״י ${escapeHtml(lockedByOther.kidName)}</button>`;
       else if (isExpired) actionBtn = `<button class="btn task-action-btn locked" disabled>טווח הזמן של המשימה עבר</button>`;
       else if (isUpcoming) actionBtn = `<button class="btn task-action-btn locked" disabled>משימה לא החלה</button>`;
+      else if (isInflight) actionBtn = `<button class="btn task-action-btn pending" disabled>⏳ שולח...</button>`;
       else actionBtn = `<button class="btn btn-success task-action-btn" onclick="completeTask('${task.id}', '${kidId}')">✔️ בוצע! שלח לאישור הורה</button>`;
 
       const cardClasses = [
@@ -420,10 +482,77 @@
       `;
     }
 
+    function clearGraceTimers() {
+      clearTimeout(graceTimer);
+      clearInterval(graceCountdownInterval);
+      graceTimer = null;
+      graceCountdownInterval = null;
+    }
+
+    function hideUndoBar() {
+      document.getElementById('undoBar').classList.remove('show');
+    }
+
+    async function commitGraceCompletion(graceItem) {
+      if (!graceItem) return;
+      const logItem = state.logs.find(l => l.id === graceItem.logId);
+      const taskKey = `${graceItem.taskId}::${graceItem.periodKey}`;
+      if (!logItem) {
+        inflightTaskKeys.delete(taskKey);
+        return;
+      }
+
+      const actionPayload = { action: 'addLog', item: logItem, isFirstCome: graceItem.isFirstCome };
+      enqueuePendingAction(actionPayload);
+      updateOfflineBadge();
+
+      const res = await syncSendAction(state, actionPayload);
+      inflightTaskKeys.delete(taskKey);
+
+      if (res && res.ok) {
+        removePendingAction(a => a.action === 'addLog' && a.item && a.item.id === logItem.id);
+      } else if (res && res.conflict) {
+        removePendingAction(a => a.action === 'addLog' && a.item && a.item.id === logItem.id);
+        state.logs = state.logs.filter(l => l.id !== logItem.id);
+        saveLocalState(state);
+        showToast(`המשימה כבר נתפסה ע״י ${res.existingBy || 'ילד אחר'}`);
+        renderKidView();
+      }
+      updateOfflineBadge();
+    }
+
+    async function finalizeCurrentGraceIfAny() {
+      if (!pendingGrace) return;
+      const current = pendingGrace;
+      pendingGrace = null;
+      clearGraceTimers();
+      hideUndoBar();
+      await commitGraceCompletion(current);
+    }
+
+    function undoGraceCompletion() {
+      if (!pendingGrace) return;
+      const current = pendingGrace;
+      pendingGrace = null;
+      clearGraceTimers();
+      hideUndoBar();
+
+      state.logs = state.logs.filter(l => l.id !== current.logId);
+      saveLocalState(state);
+      inflightTaskKeys.delete(`${current.taskId}::${current.periodKey}`);
+      showToast('הסימון בוטל ולא נשלח להורים');
+      renderKidView();
+    }
+
     async function completeTask(taskId, kidId) {
       const task = state.tasks.find(t => t.id === taskId);
       const kid = getActiveKids().find(k => k.id === kidId);
       if (!task || !kid) return;
+
+      const periodKey = getPeriodKey(task.frequency);
+      const taskKey = `${task.id}::${periodKey}`;
+      if (inflightTaskKeys.has(taskKey)) return;
+
       const info = getTaskCompletionInfo(task, kidId);
       const tStatus = getTaskTimeStatus(task);
       if (
@@ -433,31 +562,67 @@
         (tStatus.hasRange && (tStatus.isExpired || tStatus.state === 'upcoming'))
       ) return;
 
+      // Commit any previous grace item immediately before starting a new one
+      if (pendingGrace) {
+        await finalizeCurrentGraceIfAny();
+      }
+
+      inflightTaskKeys.add(taskKey);
+
       const now = new Date();
-      const logItem = { id: uid('log'), kidId: kid.id, kidName: kid.name, taskId: task.id, taskTitle: task.title, points: Number(task.points), periodKey: getPeriodKey(task.frequency, now), dateKey: getTodayKey(now), weekKey: getWeekStartKey(now), completedAt: now.toISOString(), status: 'pending', approvedAt: null };
+      const logItem = {
+        id: uid('log'),
+        kidId: kid.id,
+        kidName: kid.name,
+        taskId: task.id,
+        taskTitle: task.title,
+        points: Number(task.points),
+        periodKey,
+        dateKey: getTodayKey(now),
+        weekKey: getWeekStartKey(now),
+        completedAt: now.toISOString(),
+        status: 'pending',
+        approvedAt: null
+      };
+
       const isFirstCome = task.scope === 'shared' && task.sharedMode === 'first_come';
       state.logs.unshift(logItem);
       saveLocalState(state);
 
-      const actionPayload = { action: 'addLog', item: logItem, isFirstCome };
-      enqueuePendingAction(actionPayload);
-      updateOfflineBadge();
-
       launchConfetti();
       playRandomCelebrationSound(true, kid.gender);
-      showToast(`🎉 ${kid.name}, ${getRandomEncouragingPhrase(kid.gender)} נשלח לאישור הורה!`, 'success');
       renderKidView();
 
-      const res = await syncSendAction(state, actionPayload);
-      if (res && res.ok) removePendingAction(a => a.action === 'addLog' && a.item && a.item.id === logItem.id);
-      else if (res && res.conflict) {
-        removePendingAction(a => a.action === 'addLog' && a.item && a.item.id === logItem.id);
-        state.logs = state.logs.filter(l => l.id !== logItem.id);
-        saveLocalState(state);
-        showToast(`המשימה כבר נתפסה ע״י ${res.existingBy || 'ילד אחר'}`);
-        renderKidView();
-      }
-      updateOfflineBadge();
+      const graceItem = {
+        logId: logItem.id,
+        taskId: task.id,
+        periodKey,
+        kidId: kid.id,
+        taskTitle: task.title,
+        isFirstCome,
+        expiresAt: Date.now() + UNDO_GRACE_MS
+      };
+      pendingGrace = graceItem;
+
+      const undoBar = document.getElementById('undoBar');
+      const countdownEl = document.getElementById('undoCountdown');
+      document.getElementById('undoText').textContent = `${kid.name}: "${task.title}" יישלח להורה`;
+      countdownEl.textContent = '5';
+      undoBar.classList.add('show');
+
+      graceCountdownInterval = setInterval(() => {
+        if (!pendingGrace) return;
+        const left = Math.max(0, Math.ceil((pendingGrace.expiresAt - Date.now()) / 1000));
+        countdownEl.textContent = String(left);
+      }, 250);
+
+      graceTimer = setTimeout(async () => {
+        if (!pendingGrace || pendingGrace.logId !== graceItem.logId) return;
+        pendingGrace = null;
+        clearGraceTimers();
+        hideUndoBar();
+        await commitGraceCompletion(graceItem);
+      }, UNDO_GRACE_MS);
     }
 
     async function redeemReward(rewardId, kidId) {
@@ -500,11 +665,27 @@
     }
 
     window.addEventListener('online', () => refreshFromCloud(true));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        refreshFromCloud(true);
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      if (pendingGrace) {
+        const logItem = state.logs.find(l => l.id === pendingGrace.logId);
+        if (logItem) {
+          enqueuePendingAction({ action: 'addLog', item: logItem, isFirstCome: pendingGrace.isFirstCome });
+        }
+      }
+    });
+
     updateOfflineBadge();
     document.getElementById('currentPeriodLabel').textContent = `שבוע שמתחיל ב-${getWeekStartKey()}`;
     renderHome();
     refreshFromCloud(true);
-    setInterval(() => refreshFromCloud(true), 25000);
+    setInterval(() => {
+      if (document.visibilityState === 'visible') refreshFromCloud(true);
+    }, 25000);
     setInterval(() => { if (activeKidId) renderKidView(); }, 30000);
   </script>
 </body>
