@@ -1,5 +1,5 @@
 /**
- * Google Apps Script backend for "כוכבי הבית" (Kids Tasks App) - v2.3
+ * Google Apps Script backend for "כוכבי הבית" (Kids Tasks App) - v2.4
  */
 
 const TABS = {
@@ -11,6 +11,19 @@ const TABS = {
   logs: { name: 'Logs', headers: ['id', 'kidId', 'kidName', 'taskId', 'taskTitle', 'points', 'periodKey', 'dateKey', 'weekKey', 'completedAt', 'status', 'approvedAt'] }
 };
 
+// מגבלת תווים ל-avatarImage כדי להגן על מגבלת תא ב-Sheets (~600KB בייטים משוערים)
+const MAX_AVATAR_IMAGE_CHARS = 600 * 1024;
+
+function ensureHeaderAlignment_(sheet, headers) {
+  const currentCols = Math.max(sheet.getLastColumn(), headers.length);
+  const currentHeaders = sheet.getRange(1, 1, 1, currentCols).getValues()[0].map(h => String(h || '').trim());
+  const matches = headers.every((h, idx) => currentHeaders[idx] === h);
+  if (!matches) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+  }
+}
+
 function getOrCreateTab_(ss, tabDef) {
   let sheet = ss.getSheetByName(tabDef.name);
   if (!sheet) {
@@ -18,14 +31,7 @@ function getOrCreateTab_(ss, tabDef) {
     sheet.getRange(1, 1, 1, tabDef.headers.length).setValues([tabDef.headers]);
     sheet.getRange(1, 1, 1, tabDef.headers.length).setFontWeight('bold');
   } else {
-    const lastCol = Math.max(sheet.getLastColumn(), 1);
-    const existingHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim());
-    const missing = tabDef.headers.filter(h => existingHeaders.indexOf(h) === -1);
-    if (missing.length > 0) {
-      const startCol = existingHeaders.filter(Boolean).length + 1;
-      sheet.getRange(1, startCol, 1, missing.length).setValues([missing]);
-      sheet.getRange(1, 1, 1, startCol + missing.length - 1).setFontWeight('bold');
-    }
+    ensureHeaderAlignment_(sheet, tabDef.headers);
   }
   return sheet;
 }
@@ -50,6 +56,26 @@ function formatSheetTimeToHHMM_(val, timeZone) {
     return trimmed;
   }
   return val;
+}
+
+function normalizeKidItem_(item, existing) {
+  const base = Object.assign({}, existing || {}, item || {});
+  let avatarImage = typeof base.avatarImage === 'string' ? base.avatarImage.trim() : '';
+  let color = typeof base.color === 'string' ? base.color.trim() : '';
+
+  if (/^#[0-9a-fA-F]{3,8}$/.test(avatarImage)) {
+    if (!color) color = avatarImage;
+    avatarImage = '';
+  }
+
+  if (avatarImage.length > MAX_AVATAR_IMAGE_CHARS) {
+    throw new Error('avatarImage exceeds maximum allowed size');
+  }
+
+  base.avatarImage = avatarImage || null;
+  base.color = color || null;
+  base.deleted = String(base.deleted) === 'true' || base.deleted === true;
+  return base;
 }
 
 function readRowsAsObjects_(ss, tabDef) {
@@ -89,6 +115,10 @@ function readRowsAsObjects_(ss, tabDef) {
       obj[h] = val;
     });
     if (tabDef.name === 'Logs' && !obj.status) obj.status = 'approved';
+    if (tabDef.name === 'Kids') {
+      const normalized = normalizeKidItem_(obj, null);
+      Object.assign(obj, normalized);
+    }
     return obj;
   });
 }
@@ -107,22 +137,33 @@ function writeObjectsToTab_(ss, tabDef, items) {
     sheet.getRange(2, 1, lastRow - 1, tabDef.headers.length).clearContent();
   }
   if (!items || items.length === 0) return;
-  const rows = items.map(item => tabDef.headers.map(h => serializeCell_(h, item[h])));
+  const rows = items.map(item => {
+    const prepared = tabDef.name === 'Kids' ? normalizeKidItem_(item, null) : item;
+    return tabDef.headers.map(h => serializeCell_(h, prepared[h]));
+  });
   sheet.getRange(2, 1, rows.length, tabDef.headers.length).setValues(rows);
 }
 
 function upsertRowById_(ss, tabDef, item, idField = 'id') {
   const sheet = getOrCreateTab_(ss, tabDef);
   const lastRow = sheet.getLastRow();
-  const rowData = tabDef.headers.map(h => serializeCell_(h, item[h]));
-  if (lastRow > 1) {
-    const idColIndex = tabDef.headers.indexOf(idField) + 1;
-    const ids = sheet.getRange(2, idColIndex, lastRow - 1, 1).getValues().map(r => String(r[0]));
-    const idx = ids.indexOf(String(item[idField]));
-    if (idx !== -1) {
-      sheet.getRange(idx + 2, 1, 1, tabDef.headers.length).setValues([rowData]);
-      return;
+  const existingRows = readRowsAsObjects_(ss, tabDef);
+  const existingIdx = existingRows.findIndex(r => String(r[idField]) === String(item[idField]));
+  const existingItem = existingIdx !== -1 ? existingRows[existingIdx] : null;
+
+  const merged = existingItem ? Object.assign({}, existingItem) : {};
+  tabDef.headers.forEach(h => {
+    if (Object.prototype.hasOwnProperty.call(item, h) && item[h] !== undefined) {
+      merged[h] = item[h];
     }
+  });
+
+  const finalItem = tabDef.name === 'Kids' ? normalizeKidItem_(merged, existingItem) : merged;
+  const rowData = tabDef.headers.map(h => serializeCell_(h, finalItem[h]));
+
+  if (lastRow > 1 && existingIdx !== -1) {
+    sheet.getRange(existingIdx + 2, 1, 1, tabDef.headers.length).setValues([rowData]);
+    return;
   }
   sheet.appendRow(rowData);
 }
@@ -262,6 +303,7 @@ function doPost(e) {
       }
 
       if (action === 'upsertKid') {
+        if (!payload.item || !payload.item.id) throw new Error('Missing kid item');
         upsertRowById_(ss, TABS.kids, payload.item, 'id');
         return jsonOut_({ ok: true, action, id: payload.item.id });
       }
@@ -277,6 +319,7 @@ function doPost(e) {
       }
 
       if (action === 'upsertTask') {
+        if (!payload.item || !payload.item.id) throw new Error('Missing task item');
         upsertRowById_(ss, TABS.tasks, payload.item, 'id');
         return jsonOut_({ ok: true, action, id: payload.item.id });
       }
@@ -301,6 +344,7 @@ function doPost(e) {
       }
 
       if (action === 'upsertReward') {
+        if (!payload.item || !payload.item.id) throw new Error('Missing reward item');
         upsertRowById_(ss, TABS.rewards, payload.item, 'id');
         return jsonOut_({ ok: true, action, id: payload.item.id });
       }
