@@ -701,12 +701,26 @@
         `;
       }).join('') : `<div style="color:var(--muted); text-align:center; padding:18px;">אין משימות בסינון הנוכחי.</div>`;
 
-      document.getElementById('adminRewardsList').innerHTML = state.rewards.map(r => `
-        <div class="admin-item">
-          <div style="display:flex; align-items:center; gap:10px;"><div style="font-size:28px;">${escapeHtml(r.icon || '🎁')}</div><div><strong>${escapeHtml(r.title)}</strong> <span style="color:#b45309;">(⭐ ${r.cost})</span></div></div>
-          <div><button class="btn btn-outline btn-sm" onclick="editReward('${r.id}')">✏️ עריכה</button> <button class="btn btn-danger btn-sm" onclick="deleteReward('${r.id}')">🗑️ מחיקה</button></div>
-        </div>
-      `).join('');
+      document.getElementById('adminRewardsList').innerHTML = state.rewards.map(r => {
+          const descHtml = r.description
+            ? `<div style="color:#475569; font-size:0.84rem; margin-top:3px;">📝 ${escapeHtml(r.description)}</div>`
+            : '';
+          return `
+            <div class="admin-item">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div style="font-size:28px;">${escapeHtml(r.icon || '🎁')}</div>
+                <div>
+                  <strong>${escapeHtml(r.title)}</strong> <span style="color:#b45309;">(⭐ ${r.cost})</span>
+                  ${descHtml}
+                </div>
+              </div>
+              <div>
+                <button class="btn btn-outline btn-sm" onclick="editReward('${r.id}')">✏️ עריכה</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteReward('${r.id}')">🗑️ מחיקה</button>
+              </div>
+            </div>
+          `;
+      }).join('');
 
       document.getElementById('adminRedemptionsBody').innerHTML = state.redemptions.length ? state.redemptions.map(r => `
         <tr>
