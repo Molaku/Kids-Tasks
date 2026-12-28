@@ -15,7 +15,7 @@
       --shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.08); --radius: 20px;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: 'Rubik', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 48px; }
+    body { margin: 0; font-family: 'Rubik', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 84px; }
     .topbar {
       background: #0f172a; color: #fff; padding: 14px 20px;
       display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -29,24 +29,83 @@
     }
     .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; }
     .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: #fef3c7; color: #92400e; }
     .btn-outline { background: #fff; color: #334155; border: 2px solid #cbd5e1; }
     .btn-danger { background: #fee2e2; color: #b91c1c; }
     .btn-ghost { background: #e2e8f0; color: #334155; }
     .btn-sm { min-height: 38px; padding: 6px 12px; font-size: 0.88rem; }
+    .btn-icon { min-height: 38px; min-width: 38px; padding: 6px 10px; font-size: 1rem; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
-    .tab-btn { padding: 11px 16px; border-radius: 12px; border: 2px solid #cbd5e1; background: #fff; font-family: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; position: relative; min-height: 44px; }
-    .tab-btn.active { background: #0f172a; border-color: #0f172a; color: #fff; }
-    .tab-badge { display: inline-block; background: #ef4444; color: #fff; border-radius: 999px; font-size: 0.72rem; padding: 1px 7px; margin-right: 4px; }
+
+    /* Bottom Navigation Bar (Icons only) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-top: 2px solid #e2e8f0;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      z-index: 200;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+    }
+    .tab-btn {
+      flex: 1 1 0;
+      max-width: 72px;
+      height: 50px;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      background: transparent;
+      font-family: inherit;
+      font-size: 1.45rem;
+      cursor: pointer;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .tab-btn:active { transform: scale(0.94); }
+    .tab-btn.active {
+      background: #0f172a;
+      color: #fff;
+    }
+    .tab-badge {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      background: #ef4444;
+      color: #fff;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      border: 2px solid #fff;
+    }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
+
     .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
     .filter-btn { padding: 7px 14px; border-radius: 999px; border: 2px solid #cbd5e1; background: #fff; font-family: inherit; font-weight: 700; cursor: pointer; font-size: 0.9rem; min-height: 38px; }
     .filter-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
-    .filter-select { padding: 7px 12px; border-radius: 999px; border: 2px solid #cbd5e1; background: #fff; font-family: inherit; font-weight: 700; font-size: 0.9rem; min-height: 38px; }
+    .filter-select, .filter-input {
+      padding: 7px 12px; border-radius: 999px; border: 2px solid #cbd5e1; background: #fff;
+      font-family: inherit; font-weight: 600; font-size: 0.9rem; min-height: 38px; color: var(--text);
+    }
+    .filter-input { flex: 1 1 180px; }
+
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
     .field label { display: block; font-size: 0.88rem; font-weight: 700; margin-bottom: 5px; color: #334155; }
-    .field input, .field select { width: 100%; padding: 11px 12px; border-radius: 10px; border: 2px solid #cbd5e1; font-family: inherit; font-size: 1rem; background: #fff; min-height: 44px; }
+    .field input, .field select, .field textarea { width: 100%; padding: 11px 12px; border-radius: 10px; border: 2px solid #cbd5e1; font-family: inherit; font-size: 1rem; background: #fff; min-height: 44px; }
     .checkbox-grid { display: flex; gap: 10px; flex-wrap: wrap; padding: 8px 0; }
     .checkbox-pill {
       display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; min-height: 44px;
@@ -60,17 +119,23 @@
     .avatar-upload-box { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px; border: 2px dashed #cbd5e1; border-radius: 14px; background: #f8fafc; }
     .admin-list { display: flex; flex-direction: column; gap: 10px; }
     .admin-item { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .kid-row-item { flex-wrap: nowrap; }
+    .kid-row-info { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .kid-row-info strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .admin-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .kid-row-actions { display: flex; gap: 6px; flex-wrap: nowrap; flex-shrink: 0; }
     .form-actions { display: flex; gap: 10px; flex-wrap: wrap; }
     .lb-avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; flex-shrink: 0; overflow: hidden; }
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
     th, td { padding: 10px; text-align: right; border-bottom: 1px solid #e2e8f0; }
     th { background: #f1f5f9; }
-    .status-pill { font-size: 0.78rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+    .status-pill { font-size: 0.78rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
     .status-pending { background: #fef3c7; color: #92400e; }
     .status-approved { background: #dcfce7; color: #166534; }
     .status-rejected { background: #fee2e2; color: #991b1b; }
+    .pts-pos { color: #15803d; font-weight: 700; }
+    .pts-neg { color: #b91c1c; font-weight: 700; }
     .sync-status { font-size: 0.85rem; font-weight: 700; padding: 5px 12px; border-radius: 999px; background: #e2e8f0; color: #334155; }
     .sync-status.ok { background: #dcfce7; color: #166534; }
     .sync-status.err { background: #fee2e2; color: #b91c1c; }
@@ -78,19 +143,39 @@
     .pin-display { font-size: 2rem; letter-spacing: 12px; background: #f1f5f9; border-radius: 12px; padding: 12px; margin: 14px 0; min-height: 58px; font-weight: 800; }
     .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .key-btn { height: 58px; border-radius: 14px; border: none; background: #f1f5f9; font-family: inherit; font-size: 1.4rem; font-weight: 700; cursor: pointer; }
-    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(120px); background: #0f172a; color: #fff; padding: 12px 22px; border-radius: 999px; font-weight: 700; z-index: 300; transition: transform 0.25s ease; max-width: calc(100vw - 24px); text-align: center; }
+    .toast { position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%) translateY(140px); background: #0f172a; color: #fff; padding: 12px 22px; border-radius: 999px; font-weight: 700; z-index: 350; transition: transform 0.25s ease; max-width: calc(100vw - 24px); text-align: center; }
     .toast.show { transform: translateX(-50%) translateY(0); }
     .toast.success { background: var(--success); }
     .hidden { display: none !important; }
+
+    /* Modal for Bonus/Penalty */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 400;
+    }
+    .modal-card {
+      background: #fff; border-radius: 20px; padding: 20px; width: 100%; max-width: 400px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+    }
+    .type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .type-btn {
+      padding: 10px; border-radius: 12px; border: 2px solid #cbd5e1; background: #f8fafc;
+      font-family: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer; min-height: 44px;
+    }
+    .type-btn.active-bonus { background: #dcfce7; border-color: #16a34a; color: #166534; }
+    .type-btn.active-penalty { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
 
     @media (max-width: 640px) {
       .container { padding: 14px 12px; }
       .card { padding: 16px; border-radius: 16px; }
       .form-grid { grid-template-columns: 1fr; }
-      .admin-item { flex-direction: column; align-items: stretch; }
+      .admin-item:not(.kid-row-item) { flex-direction: column; align-items: stretch; }
       .admin-actions .btn, .form-actions .btn { flex: 1 1 auto; }
       .checkbox-grid { display: grid; grid-template-columns: 1fr 1fr; }
       .checkbox-pill { width: 100%; justify-content: flex-start; }
+      .kid-row-item { padding: 10px 12px; gap: 8px; }
+      .kid-row-actions .btn-icon { min-width: 36px; min-height: 36px; padding: 4px 8px; font-size: 0.95rem; }
     }
   </style>
 </head>
@@ -125,15 +210,6 @@
   </div>
 
   <main id="adminMain" class="container hidden">
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="approvals" onclick="switchTab('approvals')">⏳ אישורים <span id="pendingBadge" class="tab-badge hidden">0</span></button>
-      <button class="tab-btn" data-tab="kids" onclick="switchTab('kids')">👧 ילדים</button>
-      <button class="tab-btn" data-tab="tasks" onclick="switchTab('tasks')">✅ משימות</button>
-      <button class="tab-btn" data-tab="rewards" onclick="switchTab('rewards')">🎁 חנות פרסים</button>
-      <button class="tab-btn" data-tab="logs" onclick="switchTab('logs')">📜 היסטוריה ולוג</button>
-      <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">☁️ הגדרות וגיבוי</button>
-    </div>
-
     <div id="tab-approvals" class="tab-panel active">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
@@ -320,7 +396,19 @@
     <div id="tab-logs" class="tab-panel">
       <div class="card">
         <h3 class="section-title">📜 היסטוריית ביצועים ולוג</h3>
-        <div class="table-wrap"><table><thead><tr><th>תאריך ושעה</th><th>ילד/ה</th><th>משימה</th><th>ניקוד</th><th>סטטוס</th><th>פעולה</th></tr></thead><tbody id="adminLogsBody"></tbody></table></div>
+        <div class="filter-row">
+          <select id="logKidFilterSelect" class="filter-select" onchange="setLogFilter('kid', this.value)" aria-label="סינון לפי ילד">
+            <option value="all">כל הילדים</option>
+          </select>
+          <select id="logStatusFilterSelect" class="filter-select" onchange="setLogFilter('status', this.value)" aria-label="סינון לפי סטטוס">
+            <option value="all">כל הסטטוסים</option>
+            <option value="pending">ממתין</option>
+            <option value="approved">אושר</option>
+            <option value="rejected">נדחה</option>
+          </select>
+          <input type="search" id="logSearchInput" class="filter-input" placeholder="חיפוש משימה או סיבה..." oninput="setLogFilter('search', this.value)" aria-label="חיפוש בהיסטוריה" />
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>תאריך ושעה</th><th>ילד/ה</th><th>משימה / סיבה</th><th>ניקוד</th><th>סטטוס</th><th>פעולה</th></tr></thead><tbody id="adminLogsBody"></tbody></table></div>
       </div>
     </div>
 
@@ -360,6 +448,44 @@
     </div>
   </main>
 
+  <!-- Fixed Bottom Navigation Bar (Icons only) -->
+  <nav id="bottomNav" class="bottom-nav hidden" aria-label="ניווט ראשי">
+    <button class="tab-btn active" data-tab="approvals" onclick="switchTab('approvals')" title="אישורים" aria-label="אישורים">
+      ⏳<span id="pendingBadge" class="tab-badge hidden">0</span>
+    </button>
+    <button class="tab-btn" data-tab="kids" onclick="switchTab('kids')" title="ילדים" aria-label="ילדים">👧</button>
+    <button class="tab-btn" data-tab="tasks" onclick="switchTab('tasks')" title="משימות" aria-label="משימות">✅</button>
+    <button class="tab-btn" data-tab="rewards" onclick="switchTab('rewards')" title="חנות פרסים" aria-label="חנות פרסים">🎁</button>
+    <button class="tab-btn" data-tab="logs" onclick="switchTab('logs')" title="היסטוריה ולוג" aria-label="היסטוריה ולוג">📜</button>
+    <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')" title="הגדרות וגיבוי" aria-label="הגדרות וגיבוי">☁️</button>
+  </nav>
+
+  <!-- Manual Bonus / Penalty Modal -->
+  <div id="pointsModal" class="modal-backdrop hidden" onclick="if(event.target===this) closePointsModal()">
+    <div class="modal-card">
+      <h3 class="section-title" id="pointsModalTitle" style="margin-bottom:12px;">➕➖ בונוס / קנס</h3>
+      <form onsubmit="submitPointsAdjustment(event)">
+        <input type="hidden" id="adjustKidId" />
+        <div class="type-toggle">
+          <button type="button" id="typeBonusBtn" class="type-btn active-bonus" onclick="setAdjustType('bonus')">➕ בונוס</button>
+          <button type="button" id="typePenaltyBtn" class="type-btn" onclick="setAdjustType('penalty')">➖ קנס</button>
+        </div>
+        <div class="field" style="margin-bottom:12px;">
+          <label>כמות נקודות</label>
+          <input type="number" id="adjustPointsInput" min="1" value="5" required />
+        </div>
+        <div class="field" style="margin-bottom:14px;">
+          <label>סיבה (חובה)</label>
+          <input type="text" id="adjustReasonInput" placeholder="למשל: עזר לאחיו / איחר לשינה" required />
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" style="flex:1;">שמור</button>
+          <button type="button" class="btn btn-ghost" onclick="closePointsModal()">ביטול</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script src="shared.js"></script>
@@ -380,6 +506,10 @@
     let selectedTaskKidIds = new Set();
     let taskFilter = 'all';
     let taskKidFilter = 'all';
+    let logKidFilter = 'all';
+    let logStatusFilter = 'all';
+    let logSearchFilter = '';
+    let adjustType = 'bonus';
     let pinBuffer = '';
     let toastTimer = null;
 
@@ -430,6 +560,13 @@
     function setTaskKidFilter(kidId) {
       taskKidFilter = kidId;
       renderAll();
+    }
+
+    function setLogFilter(type, value) {
+      if (type === 'kid') logKidFilter = value;
+      if (type === 'status') logStatusFilter = value;
+      if (type === 'search') logSearchFilter = String(value || '').trim().toLowerCase();
+      renderLogsTable();
     }
 
     async function sendActionAndFeedback(payload) {
@@ -582,6 +719,7 @@
       if (pinBuffer === state.settings.pin) {
         document.getElementById('pinGate').classList.add('hidden');
         document.getElementById('adminMain').classList.remove('hidden');
+        document.getElementById('bottomNav').classList.remove('hidden');
         pullCloud(true);
         renderAll();
       } else {
@@ -592,15 +730,74 @@
     }
 
     function switchTab(t) {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+      document.querySelectorAll('#bottomNav .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${t}`));
       renderAll();
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
     function getKidPoints(kidId) {
       const earned = state.logs.filter(l => l.kidId === kidId && l.status === 'approved').reduce((s, l) => s + Number(l.points || 0), 0);
       const spent = state.redemptions.filter(r => r.kidId === kidId).reduce((s, r) => s + Number(r.cost || 0), 0);
       return Math.max(0, earned - spent);
+    }
+
+    /* Bonus / Penalty Modal logic */
+    function openPointsModal(kidId) {
+      const kid = state.kids.find(k => k.id === kidId);
+      if (!kid) return;
+      document.getElementById('adjustKidId').value = kid.id;
+      document.getElementById('pointsModalTitle').textContent = `⭐ בונוס / קנס — ${kid.name}`;
+      document.getElementById('adjustPointsInput').value = 5;
+      document.getElementById('adjustReasonInput').value = '';
+      setAdjustType('bonus');
+      document.getElementById('pointsModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('adjustReasonInput').focus(), 50);
+    }
+
+    function closePointsModal() {
+      document.getElementById('pointsModal').classList.add('hidden');
+    }
+
+    function setAdjustType(type) {
+      adjustType = type;
+      document.getElementById('typeBonusBtn').className = 'type-btn' + (type === 'bonus' ? ' active-bonus' : '');
+      document.getElementById('typePenaltyBtn').className = 'type-btn' + (type === 'penalty' ? ' active-penalty' : '');
+    }
+
+    async function submitPointsAdjustment(e) {
+      e.preventDefault();
+      const kidId = document.getElementById('adjustKidId').value;
+      const kid = state.kids.find(k => k.id === kidId);
+      if (!kid) return;
+      const rawPts = Math.abs(Number(document.getElementById('adjustPointsInput').value) || 0);
+      const reason = document.getElementById('adjustReasonInput').value.trim();
+      if (rawPts <= 0) return showToast('הזן כמות נקודות גדולה מ-0');
+      if (!reason) return showToast('חובה להזין סיבה');
+
+      const isBonus = adjustType === 'bonus';
+      const signedPoints = isBonus ? rawPts : -rawPts;
+      const prefix = isBonus ? 'בונוס' : 'קנס';
+      const nowIso = new Date().toISOString();
+
+      const logItem = {
+        id: uid('log'),
+        kidId: kid.id,
+        kidName: kid.name,
+        taskId: isBonus ? 'manual_bonus' : 'manual_penalty',
+        taskTitle: `${prefix}: ${reason}`,
+        points: signedPoints,
+        completedAt: nowIso,
+        approvedAt: nowIso,
+        status: 'approved',
+        dateKey: getTodayKey()
+      };
+
+      state.logs.unshift(logItem);
+      closePointsModal();
+      renderAll();
+      await sendActionAndFeedback({ action: 'addLog', item: logItem });
+      showToast(`${prefix} של ${rawPts} נקודות נשמר עבור ${kid.name} ✓`, 'success');
     }
 
     function toggleTaskKidSelection(kidId) {
@@ -628,6 +825,35 @@
       await sendActionAndFeedback({ action: 'reorderTasks', orders });
     }
 
+    function renderLogsTable() {
+      const statusLabel = { pending: 'ממתין', approved: 'אושר', rejected: 'נדחה' };
+      const filtered = state.logs.filter(l => {
+        if (logKidFilter !== 'all' && l.kidId !== logKidFilter) return false;
+        if (logStatusFilter !== 'all' && l.status !== logStatusFilter) return false;
+        if (logSearchFilter) {
+          const hay = `${l.taskTitle || ''} ${l.kidName || ''}`.toLowerCase();
+          if (!hay.includes(logSearchFilter)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('adminLogsBody').innerHTML = filtered.length ? filtered.map(l => {
+        const pts = Number(l.points || 0);
+        const ptsTxt = pts >= 0 ? `+${pts}` : `${pts}`;
+        const ptsCls = pts >= 0 ? 'pts-pos' : 'pts-neg';
+        return `
+          <tr>
+            <td>${formatDateTime(l.completedAt)}</td>
+            <td><strong>${escapeHtml(l.kidName)}</strong></td>
+            <td>${escapeHtml(l.taskTitle)}</td>
+            <td class="${ptsCls}">${ptsTxt}</td>
+            <td><span class="status-pill status-${l.status}">${statusLabel[l.status] || l.status}</span></td>
+            <td><button class="btn btn-danger btn-icon" onclick="undoLog('${l.id}')" title="בטל/מחק" aria-label="בטל או מחק">🗑️</button></td>
+          </tr>
+        `;
+      }).join('') : `<tr><td colspan="6" style="text-align:center; color:var(--muted);">אין רשומות תואמות לסינון</td></tr>`;
+    }
+
     function renderAll() {
       const activeKids = getActiveKids();
       const pendingLogs = state.logs.filter(l => l.status === 'pending');
@@ -635,12 +861,23 @@
       if (taskKidFilter !== 'all' && !activeKids.some(k => k.id === taskKidFilter)) {
         taskKidFilter = 'all';
       }
+      if (logKidFilter !== 'all' && !state.kids.some(k => k.id === logKidFilter)) {
+        logKidFilter = 'all';
+      }
 
       const taskKidFilterSelect = document.getElementById('taskKidFilterSelect');
       taskKidFilterSelect.innerHTML = `<option value="all">כולם</option>` + activeKids.map(k =>
         `<option value="${escapeHtml(k.id)}">${escapeHtml(k.name)}</option>`
       ).join('');
       taskKidFilterSelect.value = taskKidFilter;
+
+      const logKidFilterSelect = document.getElementById('logKidFilterSelect');
+      if (logKidFilterSelect) {
+        logKidFilterSelect.innerHTML = `<option value="all">כל הילדים</option>` + state.kids.map(k =>
+          `<option value="${escapeHtml(k.id)}">${escapeHtml(k.name)}</option>`
+        ).join('');
+        logKidFilterSelect.value = logKidFilter;
+      }
 
       const badge = document.getElementById('pendingBadge');
       badge.textContent = pendingLogs.length;
@@ -675,15 +912,19 @@
       `).join('');
 
       document.getElementById('adminKidsList').innerHTML = activeKids.map(k => `
-        <div class="admin-item">
-          <div style="display:flex; align-items:center; gap:10px;">
+        <div class="admin-item kid-row-item">
+          <div class="kid-row-info">
             ${renderKidAvatarHtml(k, 'lb-avatar', `background:${k.color};`)}
-            <div>
-              <strong>${escapeHtml(k.name)}</strong> <span style="color:var(--muted); font-size:0.84rem;">(${k.gender === 'girl' ? 'בת' : 'בן'})</span>
-              <div style="color:var(--muted); font-size:0.84rem;">ניקוד מצטבר: ${getKidPoints(k.id)}</div>
+            <div style="min-width:0;">
+              <strong>${escapeHtml(k.name)}</strong> <span style="color:var(--muted); font-size:0.82rem;">(${k.gender === 'girl' ? 'בת' : 'בן'})</span>
+              <div style="color:var(--muted); font-size:0.84rem;">ניקוד: <strong>${getKidPoints(k.id)}</strong></div>
             </div>
           </div>
-          <div class="admin-actions"><button class="btn btn-outline btn-sm" onclick="editKid('${k.id}')">✏️ עריכה</button> <button class="btn btn-danger btn-sm" onclick="deleteKid('${k.id}')">🗑️ מחיקה</button></div>
+          <div class="kid-row-actions">
+            <button class="btn btn-warning btn-icon" onclick="openPointsModal('${k.id}')" title="בונוס / קנס" aria-label="בונוס או קנס">±</button>
+            <button class="btn btn-outline btn-icon" onclick="editKid('${k.id}')" title="עריכה" aria-label="עריכה">✏️</button>
+            <button class="btn btn-danger btn-icon" onclick="deleteKid('${k.id}')" title="מחיקה" aria-label="מחיקה">🗑️</button>
+          </div>
         </div>
       `).join('');
 
@@ -764,17 +1005,7 @@
         </tr>
       `).join('') : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">אין מימושים עדיין</td></tr>`;
 
-      const statusLabel = { pending: 'ממתין', approved: 'אושר', rejected: 'נדחה' };
-      document.getElementById('adminLogsBody').innerHTML = state.logs.length ? state.logs.map(l => `
-        <tr>
-          <td>${formatDateTime(l.completedAt)}</td>
-          <td><strong>${escapeHtml(l.kidName)}</strong></td>
-          <td>${escapeHtml(l.taskTitle)}</td>
-          <td>+${l.points}</td>
-          <td><span class="status-pill status-${l.status}">${statusLabel[l.status] || l.status}</span></td>
-          <td><button class="btn btn-danger btn-sm" onclick="undoLog('${l.id}')">↩️ בטל/מחק</button></td>
-        </tr>
-      `).join('') : `<tr><td colspan="6" style="text-align:center; color:var(--muted);">אין ביצועים עדיין</td></tr>`;
+      renderLogsTable();
     }
 
     async function approveLog(id) {
