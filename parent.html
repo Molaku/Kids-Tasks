@@ -1339,12 +1339,12 @@
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${t}`));
       renderAll();
       window.scrollTo({ top: 0, behavior: 'instant' });
-    }
+    }    
 
     function getKidPoints(kidId) {
       const earned = state.logs.filter(l => l.kidId === kidId && l.status === 'approved').reduce((s, l) => s + Number(l.points || 0), 0);
       const spent = state.redemptions.filter(r => r.kidId === kidId).reduce((s, r) => s + Number(r.cost || 0), 0);
-      return Math.max(0, earned - spent);
+      return earned - spent;
     }
 
     function openPointsModal(kidId) {

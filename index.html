@@ -269,10 +269,10 @@
       return state.redemptions
         .filter(r => r.kidId === kidId)
         .reduce((sum, r) => sum + Number(r.cost || 0), 0);
-    }
+    }    
 
     function getKidAvailablePoints(kidId) {
-      return Math.max(0, getKidEarnedPoints(kidId) - getKidSpentPoints(kidId));
+      return getKidEarnedPoints(kidId) - getKidSpentPoints(kidId);
     }
 
     function getTaskCompletionInfo(task, kidId) {
