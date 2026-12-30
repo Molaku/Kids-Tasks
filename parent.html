@@ -267,6 +267,10 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid #e2e8f0; }
     th { background: #f1f5f9; }
+    th.sortable { cursor: pointer; user-select: none; white-space: nowrap; transition: background 0.12s ease; }
+    th.sortable:hover { background: #e2e8f0; }
+    th.sortable .sort-ind { margin-right: 4px; font-size: 0.75rem; color: #64748b; }
+    th.sortable.active-sort .sort-ind { color: #0f172a; }
     .status-pill { font-size: 0.76rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
     .status-pending { background: #fef3c7; color: #92400e; }
     .status-approved { background: #dcfce7; color: #166534; }
@@ -308,8 +312,43 @@
     }
     .sync-diag-row strong { color: #0f172a; }
     .sync-queue-preview {
-      max-height: 130px; overflow-y: auto; background: #f1f5f9; border-radius: 12px;
+      max-height: 260px; overflow-y: auto; background: #f1f5f9; border-radius: 12px;
       padding: 8px 12px; font-size: 0.8rem; color: #334155; margin-bottom: 14px;
+    }
+    .sync-queue-item {
+      border: 1px solid #cbd5e1; background: #fff; border-radius: 10px;
+      padding: 7px 10px; margin-top: 6px;
+    }
+    .sync-queue-btn {
+      width: 100%; background: none; border: none; padding: 0; margin: 0;
+      font-family: inherit; font-size: 0.82rem; font-weight: 700; color: #0f172a;
+      display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+      text-align: right;
+    }
+        .dev-editor-panel {
+      margin-top: 10px; padding: 10px; border-radius: 12px;
+      background: #0f172a; color: #e2e8f0; border: 1px solid #334155;
+    }
+    .dev-editor-toolbar {
+      display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px;
+    }
+    .dev-editor-textarea {
+      width: 100%; min-height: 170px; max-height: 300px; resize: vertical;
+      border-radius: 8px; border: 1px solid #475569; background: #020617;
+      color: #f8fafc; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem; line-height: 1.45; padding: 8px; direction: ltr; text-align: left;
+    }
+    .dev-key-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 5px 0; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap;
+    }
+    .dev-key-row:last-child { border-bottom: none; }
+    .dev-key-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+    .sync-queue-json {
+      margin: 6px 0 0; padding: 8px; border-radius: 8px; background: #0f172a;
+      color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem; line-height: 1.4; white-space: pre-wrap; word-break: break-word;
+      direction: ltr; text-align: left; max-height: 180px; overflow-y: auto;
     }
 
     @media (max-width: 640px) {
@@ -554,7 +593,14 @@
         <div class="filter-row">
           <input type="search" id="logSearchInput" class="filter-input" placeholder="🔍 חיפוש חופשי (ילד, משימה/סיבה, ניקוד, אושר/נדחה/ממתין)..." oninput="setLogFilter('search', this.value)" aria-label="חיפוש בהיסטוריה" />
         </div>
-        <div class="table-wrap"><table><thead><tr><th>תאריך ושעה</th><th>ילד/ה</th><th>משימה / סיבה</th><th>ניקוד</th><th>סטטוס</th><th>פעולה</th></tr></thead><tbody id="adminLogsBody"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr id="adminLogsHeadRow">
+  <th class="sortable active-sort" data-sort="datetime" onclick="setLogSort('datetime')" aria-sort="descending">תאריך ושעה<span class="sort-ind">▼</span></th>
+  <th class="sortable" data-sort="kid" onclick="setLogSort('kid')" aria-sort="none">ילד/ה<span class="sort-ind">⇅</span></th>
+  <th class="sortable" data-sort="task" onclick="setLogSort('task')" aria-sort="none">משימה / סיבה<span class="sort-ind">⇅</span></th>
+  <th class="sortable" data-sort="points" onclick="setLogSort('points')" aria-sort="none">ניקוד<span class="sort-ind">⇅</span></th>
+  <th class="sortable" data-sort="status" onclick="setLogSort('status')" aria-sort="none">סטטוס<span class="sort-ind">⇅</span></th>
+  <th>פעולה</th>
+</tr></thead><tbody id="adminLogsBody"></tbody></table></div>
       </div>
     </div>
 
@@ -669,6 +715,8 @@
     let logKidFilter = 'all';
     let logStatusFilter = 'all';
     let logSearchFilter = '';
+    let logSortKey = 'datetime';
+    let logSortDir = 'desc';
     let adjustType = 'bonus';
     let pinBuffer = '';
     let toastTimer = null;
@@ -739,12 +787,51 @@
         updateSettings: 'עדכון הגדרות'
       };
 
-      const queueHtml = pendingCount
-        ? `<div class="sync-queue-preview"><strong>פעולות הממתינות לשליחה:</strong><ul style="margin:6px 0 0; padding-right:18px;">` +
-          queue.slice(0, 12).map(q => `<li>${escapeHtml(actionLabels[q.action] || q.action || 'פעולה')}</li>`).join('') +
-          (pendingCount > 12 ? `<li>ועוד ${pendingCount - 12} פעולות...</li>` : '') +
-          `</ul></div>`
-        : `<div style="color:#15803d; font-weight:700; font-size:0.88rem; margin-bottom:12px;">✓ אין פעולות הממתינות לסנכרון</div>`;
+      const queueEditorHtml = devQueueEditIdx !== null ? `
+        <div class="dev-editor-panel" style="margin-top:8px;">
+          <div class="dev-editor-toolbar">
+            <strong style="font-size:0.78rem; color:#93c5fd;">${devQueueEditIdx === -1 ? 'הוספת פעולה חדשה לתור' : `עריכת פעולה #${devQueueEditIdx + 1}`}</strong>
+            <button type="button" class="btn btn-success btn-sm" style="min-height:28px; padding:2px 8px; font-size:0.75rem;" onclick="saveDevQueueItem()">💾 שמור פעולה</button>
+            <button type="button" class="btn btn-ghost btn-sm" style="min-height:28px; padding:2px 8px; font-size:0.75rem;" onclick="formatDevQueueJson()">✨ פורמט JSON</button>
+            <button type="button" class="btn btn-outline btn-sm" style="min-height:28px; padding:2px 8px; font-size:0.75rem;" onclick="cancelDevQueueEdit()">ביטול</button>
+          </div>
+          <textarea id="devQueueTextarea" class="dev-editor-textarea">${escapeHtml(devQueueDraftJson)}</textarea>
+          <div id="devQueueFeedback" style="font-size:0.74rem; color:#fbbf24; margin-top:4px;"></div>
+        </div>
+      ` : '';
+
+      const queueHtml =
+        `<div class="sync-queue-preview">` +
+          `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">` +
+            `<strong>פעולות הממתינות לשליחה (${pendingCount}):</strong>` +
+            `<button type="button" class="btn btn-primary btn-sm" style="min-height:28px; padding:2px 9px; font-size:0.74rem;" onclick="openAddDevQueueItem()">➕ הוסף פעולה</button>` +
+          `</div>` +
+          (pendingCount
+            ? queue.slice(0, 25).map((q, idx) => {
+                const label = actionLabels[q.action] || q.action || 'פעולה';
+                const idInfo = q.id || (q.item && q.item.id) || '';
+                const meta = [q.action, idInfo].filter(Boolean).join(' • ');
+                const pretty = escapeHtml(JSON.stringify(q, null, 2));
+                return `
+                  <div class="sync-queue-item">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                      <button type="button" class="sync-queue-btn" onclick="togglePendingItemDetail(${idx})" aria-expanded="false" style="flex:1;">
+                        <span>${idx + 1}. ${escapeHtml(label)} <span style="color:#64748b; font-weight:500;">(${escapeHtml(meta)})</span></span>
+                        <span id="pendingArrow_${idx}">▸</span>
+                      </button>
+                      <div class="dev-key-actions">
+                        <button type="button" class="btn btn-outline btn-sm" style="min-height:24px; padding:0 6px; font-size:0.7rem;" onclick="openEditDevQueueItem(${idx})">✏️</button>
+                        <button type="button" class="btn btn-danger btn-sm" style="min-height:24px; padding:0 6px; font-size:0.7rem;" onclick="deleteDevQueueItem(${idx})">🗑️</button>
+                      </div>
+                    </div>
+                    <pre id="pendingDetail_${idx}" class="sync-queue-json hidden">${pretty}</pre>
+                  </div>
+                `;
+              }).join('') +
+              (pendingCount > 25 ? `<div style="margin-top:6px; color:#64748b;">ועוד ${pendingCount - 25} פעולות...</div>` : '')
+            : `<div style="color:#15803d; font-weight:700; font-size:0.84rem; margin-top:4px;">✓ אין פעולות הממתינות לסנכרון</div>`) +
+          queueEditorHtml +
+        `</div>`;
 
       document.getElementById('syncModalBody').innerHTML = `
         <div class="sync-diag-list">
@@ -764,6 +851,101 @@
       renderLocalStorageBreakdown();
       document.getElementById('syncModal').classList.remove('hidden');
     }
+
+    let devQueueEditIdx = null;
+    let devQueueDraftJson = '';
+
+    function openAddDevQueueItem() {
+      devQueueEditIdx = -1;
+      devQueueDraftJson = JSON.stringify({
+        action: 'updateLogStatus',
+        id: 'log_id_here',
+        status: 'approved'
+      }, null, 2);
+      openSyncStatusModal();
+    }
+
+    function openEditDevQueueItem(idx) {
+      const queue = typeof loadPendingQueue === 'function' ? loadPendingQueue() : [];
+      if (!queue[idx]) return;
+      devQueueEditIdx = idx;
+      devQueueDraftJson = JSON.stringify(queue[idx], null, 2);
+      openSyncStatusModal();
+    }
+
+    function cancelDevQueueEdit() {
+      devQueueEditIdx = null;
+      devQueueDraftJson = '';
+      openSyncStatusModal();
+    }
+
+    function formatDevQueueJson() {
+      const ta = document.getElementById('devQueueTextarea');
+      const fb = document.getElementById('devQueueFeedback');
+      if (!ta) return;
+      try {
+        ta.value = JSON.stringify(JSON.parse(ta.value), null, 2);
+        if (fb) { fb.style.color = '#4ade80'; fb.textContent = 'JSON תקין ועוצב.'; }
+      } catch (err) {
+        if (fb) { fb.style.color = '#f87171'; fb.textContent = 'שגיאת JSON: ' + err.message; }
+      }
+    }
+
+    function saveDevQueueItem() {
+      const ta = document.getElementById('devQueueTextarea');
+      const fb = document.getElementById('devQueueFeedback');
+      if (!ta) return;
+      let parsed;
+      try {
+        parsed = JSON.parse(ta.value);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error('יש להזין אובייקט פעולה תקין');
+        }
+      } catch (err) {
+        if (fb) { fb.style.color = '#f87171'; fb.textContent = 'שגיאת JSON: ' + err.message; }
+        return;
+      }
+
+      const queue = typeof loadPendingQueue === 'function' ? loadPendingQueue() : [];
+      if (devQueueEditIdx === -1) {
+        queue.push(parsed);
+      } else if (devQueueEditIdx !== null && queue[devQueueEditIdx] !== undefined) {
+        queue[devQueueEditIdx] = parsed;
+      }
+      savePendingQueue(queue);
+      devQueueEditIdx = null;
+      devQueueDraftJson = '';
+      updateSyncBadge(queue.length > 0 ? 'ממתין לחיבור' : 'סונכרן ✓', queue.length > 0 ? 'err' : 'ok');
+      openSyncStatusModal();
+      showToast('תור הפעולות עודכן ✓', 'success');
+    }
+
+    function deleteDevQueueItem(idx) {
+      const queue = typeof loadPendingQueue === 'function' ? loadPendingQueue() : [];
+      if (!queue[idx]) return;
+      if (!confirm(`למחוק פעולה #${idx + 1} (${queue[idx].action || 'פעולה'}) מהתור?`)) return;
+      queue.splice(idx, 1);
+      savePendingQueue(queue);
+      if (devQueueEditIdx === idx) {
+        devQueueEditIdx = null;
+        devQueueDraftJson = '';
+      }
+      updateSyncBadge(queue.length > 0 ? 'ממתין לחיבור' : 'סונכרן ✓', queue.length > 0 ? 'err' : 'ok');
+      openSyncStatusModal();
+      showToast('הפעולה הוסרה מהתור');
+    }
+
+    document.addEventListener('click', (ev) => {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('[data-dev-action]') : null;
+      if (!btn) return;
+      const action = btn.getAttribute('data-dev-action');
+      const key = btn.getAttribute('data-dev-key');
+      if (!key) return;
+      if (action === 'edit') openDevStorageEditor(key);
+      else if (action === 'delete') deleteDevStorageKey(key);
+    });
+
+    let devActiveStorageKey = '';
 
     function renderLocalStorageBreakdown() {
       const box = document.getElementById('localStorageBreakdown');
@@ -785,15 +967,148 @@
         }
       } catch {}
       rows.sort((a, b) => parseFloat(b.kb) - parseFloat(a.kb));
-      box.innerHTML = `<strong>פירוט מפתחות ב-localStorage (סה"כ ${(totalBytes/1024).toFixed(1)} KB):</strong>` +
-        `<ul style="margin:6px 0 0; padding-right:18px;">` +
-        rows.map(r => `<li><code>${escapeHtml(r.key)}</code> — <strong>${r.kb} KB</strong>${escapeHtml(r.extra)}</li>`).join('') +
-        `</ul>`;
+
+      const activeVal = devActiveStorageKey ? (localStorage.getItem(devActiveStorageKey) || '') : '';
+      let formattedVal = activeVal;
+      try { formattedVal = JSON.stringify(JSON.parse(activeVal), null, 2); } catch {}
+
+      const editorHtml = devActiveStorageKey ? `
+        <div class="dev-editor-panel">
+          <div class="dev-editor-toolbar">
+            <strong style="font-size:0.78rem; color:#93c5fd; direction:ltr;">${escapeHtml(devActiveStorageKey)}</strong>
+            <button type="button" class="btn btn-success btn-sm" style="min-height:28px; padding:2px 8px; font-size:0.75rem;" onclick="saveDevStorageKey()">💾 שמור שינוי</button>
+            <button type="button" class="btn btn-ghost btn-sm" style="min-height:28px; padding:2px 8px; font-size:0.75rem;" onclick="formatDevStorageJson()">✨ פורמט JSON</button>
+            <button type="button" class="btn btn-outline btn-sm" style="min-height:28px; padding:2px 8px; font-size:0.75rem;" onclick="closeDevStorageEditor()">סגור</button>
+          </div>
+          <textarea id="devStorageTextarea" class="dev-editor-textarea">${escapeHtml(formattedVal)}</textarea>
+          <div id="devStorageFeedback" style="font-size:0.74rem; color:#fbbf24; margin-top:4px;"></div>
+        </div>
+      ` : '';
+
+      box.innerHTML =
+        `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">` +
+          `<strong>עורך מפתחות localStorage (סה"כ ${(totalBytes/1024).toFixed(1)} KB):</strong>` +
+          `<button type="button" class="btn btn-primary btn-sm" style="min-height:30px; padding:3px 10px; font-size:0.76rem;" onclick="openAddDevStorageKey()">➕ הוסף מפתח</button>` +
+        `</div>` +
+        `<div id="devAddKeyBox" class="hidden" style="background:#fff; border:1px solid #cbd5e1; border-radius:10px; padding:8px; margin-bottom:8px;">` +
+          `<div style="display:flex; gap:6px; flex-wrap:wrap;">` +
+            `<input type="text" id="devNewKeyInput" placeholder="שם מפתח חדש..." style="flex:1 1 140px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.78rem; direction:ltr;" />` +
+            `<button type="button" class="btn btn-success btn-sm" style="min-height:30px; padding:3px 10px; font-size:0.76rem;" onclick="confirmAddDevStorageKey()">צור</button>` +
+            `<button type="button" class="btn btn-ghost btn-sm" style="min-height:30px; padding:3px 8px; font-size:0.76rem;" onclick="document.getElementById('devAddKeyBox').classList.add('hidden')">ביטול</button>` +
+          `</div>` +
+          `<textarea id="devNewValInput" placeholder='ערך התחלתי (JSON או טקסט)' style="width:100%; margin-top:6px; min-height:64px; padding:6px 8px; border:1px solid #cbd5e1; border-radius:8px; font-family:monospace; font-size:0.74rem; direction:ltr;"></textarea>` +
+        `</div>` +
+        `<div>` +
+        rows.map(r => `
+          <div class="dev-key-row">
+            <div style="min-width:0; flex:1;">
+              <code style="direction:ltr; unicode-bidi:embed;">${escapeHtml(r.key)}</code> — <strong>${r.kb} KB</strong>
+              <span style="color:#64748b;">${escapeHtml(r.extra)}</span>
+            </div>
+            <div class="dev-key-actions">
+              <button type="button" class="btn btn-outline btn-sm" style="min-height:26px; padding:1px 7px; font-size:0.72rem;" data-dev-action="edit" data-dev-key="${escapeHtml(r.key)}">✏️ ערוך</button>
+              <button type="button" class="btn btn-danger btn-sm" style="min-height:26px; padding:1px 7px; font-size:0.72rem;" data-dev-action="delete" data-dev-key="${escapeHtml(r.key)}">🗑️</button>
+            </div>
+          </div>
+        `).join('') +
+        `</div>` +
+        editorHtml;
+    }
+
+    function openDevStorageEditor(key) {
+      devActiveStorageKey = key;
+      renderLocalStorageBreakdown();
+      const box = document.getElementById('localStorageBreakdown');
+      if (box) box.classList.remove('hidden');
+    }
+
+    function closeDevStorageEditor() {
+      devActiveStorageKey = '';
+      renderLocalStorageBreakdown();
+    }
+
+    function formatDevStorageJson() {
+      const ta = document.getElementById('devStorageTextarea');
+      const fb = document.getElementById('devStorageFeedback');
+      if (!ta) return;
+      try {
+        ta.value = JSON.stringify(JSON.parse(ta.value), null, 2);
+        if (fb) { fb.style.color = '#4ade80'; fb.textContent = 'JSON תקין ועוצב.'; }
+      } catch (err) {
+        if (fb) { fb.style.color = '#f87171'; fb.textContent = 'שגיאת JSON: ' + err.message; }
+      }
+    }
+
+    function saveDevStorageKey() {
+      const ta = document.getElementById('devStorageTextarea');
+      const fb = document.getElementById('devStorageFeedback');
+      if (!devActiveStorageKey || !ta) return;
+      const val = ta.value;
+      try {
+        localStorage.setItem(devActiveStorageKey, val);
+        if (devActiveStorageKey === (STORAGE_KEY || 'kids_tasks_state_v1')) {
+          try {
+            state = normalizeState(JSON.parse(val));
+            renderAll();
+          } catch {}
+        }
+        if (fb) { fb.style.color = '#4ade80'; fb.textContent = 'נשמר ב-localStorage ✓'; }
+        openSyncStatusModal();
+        const box = document.getElementById('localStorageBreakdown');
+        if (box) box.classList.remove('hidden');
+      } catch (err) {
+        if (fb) { fb.style.color = '#f87171'; fb.textContent = 'שגיאה בשמירה: ' + err.message; }
+      }
+    }
+
+    function deleteDevStorageKey(key) {
+      if (!confirm(`למחוק את המפתח "${key}" מ-localStorage?`)) return;
+      localStorage.removeItem(key);
+      if (devActiveStorageKey === key) devActiveStorageKey = '';
+      if (key === (STORAGE_KEY || 'kids_tasks_state_v1')) {
+        state = getDefaultState();
+        renderAll();
+      }
+      openSyncStatusModal();
+      const box = document.getElementById('localStorageBreakdown');
+      if (box) box.classList.remove('hidden');
+      showToast(`המפתח ${key} נמחק`);
+    }
+
+    function openAddDevStorageKey() {
+      const box = document.getElementById('localStorageBreakdown');
+      if (box) box.classList.remove('hidden');
+      const addBox = document.getElementById('devAddKeyBox');
+      if (addBox) addBox.classList.remove('hidden');
+    }
+
+    function confirmAddDevStorageKey() {
+      const keyEl = document.getElementById('devNewKeyInput');
+      const valEl = document.getElementById('devNewValInput');
+      const key = (keyEl && keyEl.value || '').trim();
+      if (!key) return showToast('הזן שם מפתח');
+      const val = valEl ? valEl.value : '';
+      localStorage.setItem(key, val);
+      devActiveStorageKey = key;
+      openSyncStatusModal();
+      const box = document.getElementById('localStorageBreakdown');
+      if (box) box.classList.remove('hidden');
+      showToast(`המפתח ${key} נוסף ✓`, 'success');
     }
 
     function toggleLocalStorageBreakdown() {
       const box = document.getElementById('localStorageBreakdown');
       if (box) box.classList.toggle('hidden');
+    }
+
+    function togglePendingItemDetail(idx) {
+      const pre = document.getElementById(`pendingDetail_${idx}`);
+      const arrow = document.getElementById(`pendingArrow_${idx}`);
+      if (!pre) return;
+      const isHidden = pre.classList.toggle('hidden');
+      if (arrow) arrow.textContent = isHidden ? '▸' : '▾';
+      const btn = pre.previousElementSibling;
+      if (btn) btn.setAttribute('aria-expanded', String(!isHidden));
     }
 
     function getActiveKids() { return state.kids.filter(k => !k.deleted); }
@@ -1205,18 +1520,80 @@
       }).join('') : `<div style="color:var(--muted); text-align:center; padding:16px;">אין משימות שבוצעו ונסגרו כרגע.</div>`;
     }
 
+    function getLogSortTime(log) {
+      const candidates = [log && log.completedAt, log && log.approvedAt, log && log.dateKey];
+      for (const raw of candidates) {
+        if (!raw) continue;
+        const t = new Date(raw).getTime();
+        if (!Number.isNaN(t)) return t;
+      }
+      return 0;
+    }
+
+    function setLogSort(key) {
+      if (logSortKey === key) {
+        logSortDir = logSortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        logSortKey = key;
+        logSortDir = (key === 'datetime' || key === 'points') ? 'desc' : 'asc';
+      }
+      renderLogsTable();
+    }
+
+    function updateLogsSortHeaders(statusLabel) {
+      const row = document.getElementById('adminLogsHeadRow');
+      if (!row) return;
+      row.querySelectorAll('th[data-sort]').forEach(th => {
+        const key = th.getAttribute('data-sort');
+        const ind = th.querySelector('.sort-ind');
+        if (key === logSortKey) {
+          th.classList.add('active-sort');
+          th.setAttribute('aria-sort', logSortDir === 'asc' ? 'ascending' : 'descending');
+          if (ind) ind.textContent = logSortDir === 'asc' ? '▲' : '▼';
+        } else {
+          th.classList.remove('active-sort');
+          th.setAttribute('aria-sort', 'none');
+          if (ind) ind.textContent = '⇅';
+        }
+      });
+    }
+
+    function compareLogs(a, b, statusLabel) {
+      const dir = logSortDir === 'asc' ? 1 : -1;
+      let cmp = 0;
+      if (logSortKey === 'datetime') {
+        cmp = getLogSortTime(a) - getLogSortTime(b);
+      } else if (logSortKey === 'points') {
+        cmp = Number(a.points || 0) - Number(b.points || 0);
+      } else if (logSortKey === 'kid') {
+        cmp = String(a.kidName || '').localeCompare(String(b.kidName || ''), 'he');
+      } else if (logSortKey === 'task') {
+        cmp = String(a.taskTitle || '').localeCompare(String(b.taskTitle || ''), 'he');
+      } else if (logSortKey === 'status') {
+        const sa = statusLabel[a.status] || a.status || '';
+        const sb = statusLabel[b.status] || b.status || '';
+        cmp = String(sa).localeCompare(String(sb), 'he');
+      }
+      if (cmp === 0) cmp = getLogSortTime(b) - getLogSortTime(a);
+      return cmp * dir;
+    }
+
     function renderLogsTable() {
       const statusLabel = { pending: 'ממתין', approved: 'אושר', rejected: 'נדחה' };
-      const filtered = state.logs.filter(l => {
-        if (logSearchFilter) {
-          const stTxt = statusLabel[l.status] || l.status || '';
-          const pts = Number(l.points || 0);
-          const ptsTxt = pts >= 0 ? `+${pts} ${pts}` : `${pts}`;
-          const hay = `${l.kidName || ''} ${l.taskTitle || ''} ${ptsTxt} ${stTxt} ${l.status || ''}`;
-          if (!matchesMultiTokenQuery(hay, logSearchFilter)) return false;
-        }
-        return true;
-      });
+      updateLogsSortHeaders(statusLabel);
+      const filtered = state.logs
+        .filter(l => {
+          if (logSearchFilter) {
+            const stTxt = statusLabel[l.status] || l.status || '';
+            const pts = Number(l.points || 0);
+            const ptsTxt = pts >= 0 ? `+${pts} ${pts}` : `${pts}`;
+            const hay = `${l.kidName || ''} ${l.taskTitle || ''} ${ptsTxt} ${stTxt} ${l.status || ''}`;
+            if (!matchesMultiTokenQuery(hay, logSearchFilter)) return false;
+          }
+          return true;
+        })
+        .slice()
+        .sort((a, b) => compareLogs(a, b, statusLabel));
 
       document.getElementById('adminLogsBody').innerHTML = filtered.length ? filtered.map(l => {
         const pts = Number(l.points || 0);
