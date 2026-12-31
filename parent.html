@@ -1379,10 +1379,11 @@
       if (rawPts <= 0) return showToast('הזן כמות נקודות גדולה מ-0');
       if (!reason) return showToast('חובה להזין סיבה');
 
-      const isBonus = adjustType === 'bonus';
+	const isBonus = adjustType === 'bonus';
       const signedPoints = isBonus ? rawPts : -rawPts;
       const prefix = isBonus ? 'בונוס' : 'קנס';
-      const nowIso = new Date().toISOString();
+      const now = new Date();
+      const nowIso = now.toISOString();
 
       const logItem = {
         id: uid('log'),
@@ -1391,11 +1392,13 @@
         taskId: isBonus ? 'manual_bonus' : 'manual_penalty',
         taskTitle: `${prefix}: ${reason}`,
         points: signedPoints,
+        periodKey: getPeriodKey('daily', now),
+        dateKey: getTodayKey(now),
+        weekKey: getWeekStartKey(now),
         completedAt: nowIso,
         approvedAt: nowIso,
-        status: 'approved',
-        dateKey: getTodayKey()
-      };
+        status: 'approved'
+      };     
 
       state.logs.unshift(logItem);
       closePointsModal();
